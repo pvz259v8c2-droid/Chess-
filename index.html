@@ -1,0 +1,2710 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>CHESS ACADEMY — Інтерактивна шахова платформа</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+  :root {
+    --bg-main: #0b0f0d;
+    --bg-card: #131a16;
+    --bg-elevated: #1a241f;
+    --bg-input: #0e1411;
+    --border-color: #25332b;
+    --accent-lime: #a3e635;
+    --accent-lime-hover: #bef264;
+    --accent-lime-dim: rgba(163, 230, 53, 0.14);
+    --accent-emerald: #10b981;
+    --text-primary: #f1f5f2;
+    --text-secondary: #9cb0a4;
+    --text-muted: #64786c;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --info: #38bdf8;
+    --board-light: #d8e2d5;
+    --board-dark: #4a6b53;
+    --board-highlight: rgba(163, 230, 53, 0.55);
+    --board-selected: rgba(250, 204, 21, 0.55);
+    --board-check: rgba(239, 68, 68, 0.72);
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Header & Navigation */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 15, 13, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-color);
+    padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+  }
+
+  .header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: 0.5px;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent-lime), #4d7c0f);
+    color: #0b0f0d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    box-shadow: 0 4px 14px rgba(163, 230, 53, 0.3);
+  }
+
+  .brand span {
+    color: var(--accent-lime);
+  }
+
+  nav.main-nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0;
+  }
+  nav.main-nav::-webkit-scrollbar { display: none; }
+
+  .nav-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nav-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+  }
+
+  .nav-btn.active {
+    background: var(--accent-lime-dim);
+    color: var(--accent-lime);
+    border-color: rgba(163, 230, 53, 0.35);
+  }
+
+  /* Main Container */
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px 16px 60px;
+  }
+
+  .tab-section {
+    display: none;
+    animation: fadeIn 0.25s ease;
+  }
+  .tab-section.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Cards & Common UI */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .card-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--accent-lime-dim);
+    color: var(--accent-lime);
+    border: 1px solid rgba(163, 230, 53, 0.3);
+  }
+
+  .btn {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    touch-action: manipulation;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent-lime);
+    background: #212e27;
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--accent-lime);
+    color: #0b0f0d;
+    border-color: var(--accent-lime);
+    font-weight: 700;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-lime-hover);
+    border-color: var(--accent-lime-hover);
+  }
+
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.35);
+  }
+
+  .btn-sm {
+    padding: 6px 11px;
+    font-size: 0.82rem;
+  }
+
+  select, input[type="text"] {
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    font-size: 0.9rem;
+    width: 100%;
+    outline: none;
+  }
+
+  select:focus, input[type="text"]:focus {
+    border-color: var(--accent-lime);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    background: var(--bg-elevated);
+    border-radius: 4px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent-lime);
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(163, 230, 53, 0.5);
+  }
+
+  /* Play Layout */
+  .play-grid {
+    display: grid;
+    grid-template-columns: minmax(290px, 540px) 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 920px) {
+    .play-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Chessboard */
+  .board-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .player-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+  }
+
+  .player-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    border: 1px solid var(--border-color);
+  }
+
+  .player-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .player-sub {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+
+  .captured-pieces {
+    font-size: 0.85rem;
+    letter-spacing: -1px;
+    color: var(--text-secondary);
+    min-height: 18px;
+  }
+
+  .clock-box {
+    font-family: "SF Mono", ui-monospace, Menlo, monospace;
+    font-size: 1.2rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    min-width: 82px;
+    text-align: center;
+  }
+
+  .clock-box.active-turn {
+    background: var(--accent-lime-dim);
+    color: var(--accent-lime);
+    border-color: var(--accent-lime);
+  }
+
+  .clock-box.low-time {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    border-color: var(--danger);
+  }
+
+  .board-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 2px solid var(--border-color);
+    box-shadow: 0 14px 35px rgba(0, 0, 0, 0.6);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  .chessboard {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    width: 100%;
+    height: 100%;
+  }
+
+  .square {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .square.light { background-color: var(--board-light); }
+  .square.dark { background-color: var(--board-dark); }
+
+  .square.selected::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--board-selected);
+    pointer-events: none;
+  }
+
+  .square.last-move::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--board-highlight);
+    pointer-events: none;
+  }
+
+  .square.in-check::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--board-check);
+    pointer-events: none;
+  }
+
+  .square.legal-move::before {
+    content: "";
+    position: absolute;
+    width: 28%;
+    height: 28%;
+    border-radius: 50%;
+    background: rgba(11, 15, 13, 0.35);
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .square.legal-capture::before {
+    content: "";
+    position: absolute;
+    inset: 6%;
+    border-radius: 50%;
+    border: 4px solid rgba(11, 15, 13, 0.4);
+    background: transparent;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .coord-rank {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .coord-file {
+    position: absolute;
+    bottom: 1px;
+    right: 3px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .square.light .coord-rank, .square.light .coord-file { color: var(--board-dark); }
+  .square.dark .coord-rank, .square.dark .coord-file { color: var(--board-light); }
+
+  .piece-svg {
+    width: 84%;
+    height: 84%;
+    z-index: 4;
+    pointer-events: none;
+    transition: transform 0.12s ease;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45));
+  }
+
+  /* Promotion Modal */
+  .promo-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(11, 15, 13, 0.82);
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .promo-overlay.active { display: flex; }
+  .promo-choice {
+    width: 62px;
+    height: 62px;
+    background: var(--bg-card);
+    border: 2px solid var(--accent-lime);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .promo-choice:hover { transform: scale(1.08); background: var(--bg-elevated); }
+  .promo-choice svg { width: 48px; height: 48px; }
+
+  /* Controls & Settings Panel */
+  .controls-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 500px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  .form-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.83rem;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .elo-display {
+    color: var(--accent-lime);
+    font-weight: 800;
+  }
+
+  .engine-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+  }
+
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--warning);
+  }
+  .status-dot.ready { background: var(--accent-lime); box-shadow: 0 0 8px var(--accent-lime); }
+  .status-dot.thinking { background: var(--info); animation: pulse 1s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .move-history-box {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    height: 170px;
+    overflow-y: auto;
+    padding: 8px;
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 0.85rem;
+  }
+
+  .move-row {
+    display: grid;
+    grid-template-columns: 38px 1fr 1fr;
+    padding: 3px 6px;
+    border-radius: 4px;
+  }
+  .move-row:nth-child(even) { background: rgba(255,255,255,0.02); }
+  .move-num { color: var(--text-muted); }
+  .move-cell { cursor: pointer; padding: 1px 4px; border-radius: 4px; }
+  .move-cell:hover { background: var(--bg-elevated); color: var(--accent-lime); }
+
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Academy Styles */
+  .academy-layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 880px) {
+    .academy-layout { grid-template-columns: 1fr; }
+  }
+
+  .curriculum-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 75vh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .module-group {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+    overflow: hidden;
+  }
+
+  .module-header {
+    padding: 12px 14px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    background: var(--bg-elevated);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .lesson-items {
+    display: none;
+    flex-direction: column;
+  }
+  .module-group.open .lesson-items { display: flex; }
+
+  .lesson-item {
+    padding: 10px 14px;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--border-color);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: var(--transition);
+  }
+  .lesson-item:hover { background: rgba(163, 230, 53, 0.06); color: var(--text-primary); }
+  .lesson-item.active { background: var(--accent-lime-dim); color: var(--accent-lime); font-weight: 600; }
+  .lesson-done-check { color: var(--accent-emerald); font-weight: 800; }
+
+  .lesson-content-area {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .lesson-section-block {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px;
+  }
+
+  .lesson-section-block h4 {
+    color: var(--accent-lime);
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mini-board-wrap {
+    max-width: 300px;
+    margin: 12px auto;
+  }
+
+  .quiz-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    margin-top: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .quiz-option:hover { border-color: var(--accent-lime); }
+  .quiz-option.correct { background: rgba(16, 185, 129, 0.2); border-color: var(--accent-emerald); }
+  .quiz-option.wrong { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); }
+
+  /* Puzzles & Analysis */
+  .eval-bar-container {
+    width: 100%;
+    height: 16px;
+    background: #1f2937;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    position: relative;
+  }
+  .eval-bar-fill {
+    height: 100%;
+    background: #f1f5f2;
+    width: 50%;
+    transition: width 0.35s ease;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--accent-lime);
+  }
+
+  .stat-label {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  .tag-move {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .tag-brilliant { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+  .tag-best { background: rgba(163, 230, 53, 0.2); color: #a3e635; }
+  .tag-inaccuracy { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+  .tag-mistake { background: rgba(249, 115, 22, 0.2); color: #fb923c; }
+  .tag-blunder { background: rgba(239, 68, 68, 0.25); color: #f87171; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--accent-lime);
+    padding: 12px 20px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+    z-index: 999;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand" onclick="switchTab('play')">
+      <div class="brand-icon">♞</div>
+      <div>CHESS <span>ACADEMY</span></div>
+    </div>
+    <nav class="main-nav">
+      <button class="nav-btn active" data-tab="play" onclick="switchTab('play')">⚔️ Грати</button>
+      <button class="nav-btn" data-tab="academy" onclick="switchTab('academy')">🎓 Академія</button>
+      <button class="nav-btn" data-tab="puzzles" onclick="switchTab('puzzles')">🧩 Задачі</button>
+      <button class="nav-btn" data-tab="analysis" onclick="switchTab('analysis')">📊 Аналіз</button>
+      <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">🏆 Прогрес</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: PLAY VS COMPUTER -->
+  <section id="tab-play" class="tab-section active">
+    <div class="play-grid">
+      <!-- Board Column -->
+      <div class="board-wrapper">
+        <div class="player-bar">
+          <div class="player-info">
+            <div class="avatar" id="top-avatar">🤖</div>
+            <div>
+              <div class="player-name" id="top-name">Stockfish Бот (~1200 Elo)</div>
+              <div class="captured-pieces" id="top-captured"></div>
+            </div>
+          </div>
+          <div class="clock-box" id="top-clock">10:00</div>
+        </div>
+
+        <div class="board-container">
+          <div class="chessboard" id="main-board"></div>
+          <div class="promo-overlay" id="promo-overlay">
+            <div class="promo-choice" onclick="completePromotion('q')"></div>
+            <div class="promo-choice" onclick="completePromotion('r')"></div>
+            <div class="promo-choice" onclick="completePromotion('b')"></div>
+            <div class="promo-choice" onclick="completePromotion('n')"></div>
+          </div>
+        </div>
+
+        <div class="player-bar">
+          <div class="player-info">
+            <div class="avatar" id="bottom-avatar">👤</div>
+            <div>
+              <div class="player-name" id="bottom-name">Ви (Білі)</div>
+              <div class="captured-pieces" id="bottom-captured"></div>
+            </div>
+          </div>
+          <div class="clock-box active-turn" id="bottom-clock">10:00</div>
+        </div>
+      </div>
+
+      <!-- Controls Column -->
+      <div class="controls-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>⚙️ Налаштування партії</span>
+            <span class="badge" id="game-mode-badge">Рапід 10+0</span>
+          </div>
+
+          <div class="engine-status" style="margin-bottom: 14px;">
+            <div class="status-dot" id="engine-dot"></div>
+            <span id="engine-status-text">Ініціалізація шахового рушія Stockfish...</span>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label>
+              <span>Сила суперника (приблизне Elo)</span>
+              <span class="elo-display" id="elo-label">1200 Elo</span>
+            </label>
+            <input type="range" id="elo-slider" min="400" max="2400" step="100" value="1200" oninput="updateEloLabel(this.value)">
+            <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">
+              * Приблизна оцінка сили (не є офіційним рейтингом FIDE). Впливає на Skill Level, глибину, MultiPV та частоту неточностей.
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom: 14px;">
+            <div class="form-group">
+              <label>Стиль гри бота</label>
+              <select id="bot-style">
+                <option value="balanced">Збалансований</option>
+                <option value="positional">Спокійний позиційний</option>
+                <option value="aggressive">Агресивний</option>
+                <option value="tactical">Тактичний</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Ваш колір фігур</label>
+              <select id="player-color">
+                <option value="w">Білі (перший хід)</option>
+                <option value="b">Чорні</option>
+                <option value="random">Випадковий вибір</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Режим гри</label>
+              <select id="game-category" onchange="syncTimeControlPreset()">
+                <option value="standard">Звичайна партія</option>
+                <option value="rapid" selected>Рапід</option>
+                <option value="blitz">Бліц</option>
+                <option value="bullet">Буліт</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Контроль часу</label>
+              <select id="time-control">
+                <option value="60|0">1+0 (Буліт)</option>
+                <option value="120|1">2+1 (Буліт)</option>
+                <option value="180|0">3+0 (Бліц)</option>
+                <option value="180|2">3+2 (Бліц)</option>
+                <option value="300|0">5+0 (Бліц)</option>
+                <option value="300|3">5+3 (Бліц)</option>
+                <option value="600|0" selected>10+0 (Рапід)</option>
+                <option value="600|5">10+5 (Рапід)</option>
+                <option value="900|10">15+10 (Рапід)</option>
+                <option value="0|0">Без обмеження часу</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" style="width: 100%;" onclick="startNewGame()">▶ Почати нову партію</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📜 Історія ходів</span>
+            <span id="game-result-banner" style="font-size: 0.85rem; color: var(--accent-lime);"></span>
+          </div>
+          <div class="move-history-box" id="move-history"></div>
+
+          <div class="action-bar" style="margin-top: 12px;">
+            <button class="btn btn-sm" onclick="undoMove()">↩ Скасувати хід</button>
+            <button class="btn btn-sm" onclick="flipBoard()">⇅ Перевернути</button>
+            <button class="btn btn-sm" onclick="getHint()">💡 Підказка</button>
+            <button class="btn btn-sm btn-danger" onclick="resignGame()">🏳️ Здатися</button>
+            <button class="btn btn-sm" id="btn-analyze-last" style="display:none;" onclick="openAnalysisForCurrent()">📊 Аналіз партії</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CHESS ACADEMY -->
+  <section id="tab-academy" class="tab-section">
+    <div class="academy-layout">
+      <div class="card" style="padding: 12px;">
+        <div class="card-title">
+          <span>📚 Програма курсу</span>
+          <span class="badge" id="academy-progress-badge">0%</span>
+        </div>
+        <div class="curriculum-list" id="curriculum-list"></div>
+      </div>
+
+      <div class="card lesson-content-area" id="lesson-viewer">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: TACTICAL PUZZLES -->
+  <section id="tab-puzzles" class="tab-section">
+    <div class="play-grid">
+      <div class="board-wrapper">
+        <div class="player-bar">
+          <div class="player-info">
+            <div class="avatar">🧩</div>
+            <div>
+              <div class="player-name" id="puzzle-title">Задача #1</div>
+              <div class="player-sub" id="puzzle-theme">Тема: Мат в 1 хід</div>
+            </div>
+          </div>
+          <span class="badge" id="puzzle-rating">1000 Elo</span>
+        </div>
+
+        <div class="board-container">
+          <div class="chessboard" id="puzzle-board"></div>
+        </div>
+
+        <div class="player-bar">
+          <div id="puzzle-instruction" style="font-weight: 700; color: var(--accent-lime);">Хід білих. Знайдіть найкраще продовження!</div>
+        </div>
+      </div>
+
+      <div class="controls-stack">
+        <div class="card">
+          <div class="card-title">🎯 Фільтр тактичних задач</div>
+          <div class="form-grid" style="margin-bottom: 12px;">
+            <div class="form-group">
+              <label>Категорія</label>
+              <select id="puzzle-category-filter" onchange="loadFilteredPuzzle()">
+                <option value="all">Усі теми</option>
+                <option value="mate1">Мат в 1 хід</option>
+                <option value="mate2">Мат у 2 ходи</option>
+                <option value="mate3">Мат у 3 ходи</option>
+                <option value="fork">Тактичні вилки</option>
+                <option value="pin">Зв’язки</option>
+                <option value="double">Подвійні удари</option>
+                <option value="material">Виграш матеріалу</option>
+                <option value="defense">Захист позиції</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Складність</label>
+              <select id="puzzle-diff-filter" onchange="loadFilteredPuzzle()">
+                <option value="all">Будь-яка</option>
+                <option value="easy">Початковий (800–1100)</option>
+                <option value="medium">Середній (1200–1600)</option>
+                <option value="hard">Просунутий (1700+)</option>
+              </select>
+            </div>
+          </div>
+          <div class="action-bar">
+            <button class="btn btn-primary" onclick="nextPuzzle()">Наступна задача ➔</button>
+            <button class="btn" onclick="retryPuzzle()">↻ Спробувати ще</button>
+            <button class="btn" onclick="showPuzzleSolution()">👁 Показати розв’язок</button>
+          </div>
+          <div id="puzzle-feedback" style="margin-top: 14px; font-size: 0.92rem; padding: 12px; border-radius: 8px; background: var(--bg-input); display: none;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: GAME ANALYSIS -->
+  <section id="tab-analysis" class="tab-section">
+    <div class="play-grid">
+      <div class="board-wrapper">
+        <div class="player-bar">
+          <span style="font-weight: 700;">Оцінка позиції: <span id="analysis-eval-text" style="color: var(--accent-lime);">0.00</span></span>
+          <span class="badge" id="analysis-best-move">Найкращий хід: —</span>
+        </div>
+        <div class="eval-bar-container">
+          <div class="eval-bar-fill" id="analysis-eval-bar"></div>
+        </div>
+        <div class="board-container">
+          <div class="chessboard" id="analysis-board"></div>
+        </div>
+        <div class="action-bar" style="justify-content: center;">
+          <button class="btn btn-sm" onclick="analysisNav('start')">⏮</button>
+          <button class="btn btn-sm" onclick="analysisNav('prev')">◀ Назад</button>
+          <button class="btn btn-sm" onclick="analysisNav('next')">Вперед ▶</button>
+          <button class="btn btn-sm" onclick="analysisNav('end')">⏭</button>
+        </div>
+      </div>
+
+      <div class="controls-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🔬 Аналіз партії рушієм Stockfish</span>
+            <button class="btn btn-primary btn-sm" id="run-full-analysis-btn" onclick="runFullGameAnalysis()">⚡ Запустити глибокий аналіз</button>
+          </div>
+          <div style="margin-bottom: 10px;">
+            <label style="font-size: 0.82rem; color: var(--text-secondary);">Оберіть збережену партію або поточну гру:</label>
+            <select id="analysis-game-select" onchange="loadGameIntoAnalysis(this.value)" style="margin-top: 4px;"></select>
+          </div>
+
+          <div style="margin: 12px 0;">
+            <div style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">Графік оцінки позиції по ходах:</div>
+            <canvas id="eval-chart" width="500" height="110" style="width: 100%; height: 110px; background: var(--bg-input); border-radius: 8px; border: 1px solid var(--border-color);"></canvas>
+          </div>
+
+          <div id="analysis-summary-stats" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; margin-bottom: 12px; font-size: 0.78rem;">
+            <div style="background: var(--bg-input); padding: 6px; border-radius: 6px;"><div style="color:#38bdf8;font-weight:800;" id="stat-brilliant">0</div>Блиск.</div>
+            <div style="background: var(--bg-input); padding: 6px; border-radius: 6px;"><div style="color:#a3e635;font-weight:800;" id="stat-best">0</div>Найкр.</div>
+            <div style="background: var(--bg-input); padding: 6px; border-radius: 6px;"><div style="color:#fbbf24;font-weight:800;" id="stat-inacc">0</div>Неточн.</div>
+            <div style="background: var(--bg-input); padding: 6px; border-radius: 6px;"><div style="color:#fb923c;font-weight:800;" id="stat-mistake">0</div>Помилки</div>
+            <div style="background: var(--bg-input); padding: 6px; border-radius: 6px;"><div style="color:#f87171;font-weight:800;" id="stat-blunder">0</div>Зівки</div>
+          </div>
+
+          <div class="move-history-box" id="analysis-moves-list" style="height: 210px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: PROGRESS & STATS -->
+  <section id="tab-profile" class="tab-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-val" id="prof-games">0</div>
+        <div class="stat-label">Зіграно партій</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="prof-winrate">0%</div>
+        <div class="stat-label">Відсоток перемог</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="prof-puzzles">0</div>
+        <div class="stat-label">Розв’язано задач</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="prof-lessons">0/77</div>
+        <div class="stat-label">Пройдено уроків</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="prof-rank">Новачок</div>
+        <div class="stat-label">Тренувальний рівень</div>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="card">
+        <div class="card-title">🏅 Досягнення</div>
+        <div id="achievements-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🗂 Історія зіграних партій</span>
+          <button class="btn btn-sm btn-danger" onclick="clearSavedData()">Очистити дані</button>
+        </div>
+        <div id="saved-games-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== SVG CHESS PIECES ====================
+const PIECE_SVGS = {
+  wK: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>`,
+  wQ: `<svg viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zm16.5-4.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></svg>`,
+  wR: `<svg viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zm3-3v-4h21v4H12zm-1-22V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></svg>`,
+  wB: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></svg>`,
+  wN: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" fill="#fff"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" fill="#fff"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" fill="#111"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" fill="#111"/></g></svg>`,
+  wP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  bK: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#1a1d1b" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#1a1d1b"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#ececec"/></g></svg>`,
+  bQ: `<svg viewBox="0 0 45 45"><g fill="#1a1d1b" fill-rule="evenodd" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#ececec"/></g></svg>`,
+  bR: `<svg viewBox="0 0 45 45"><g fill="#1a1d1b" fill-rule="evenodd" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zm3.5-7l1.5-2.5h17l1.5 2.5h-20zm-.5 4v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#ececec" stroke-width="1" stroke-linejoin="miter"/></g></svg>`,
+  bB: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#1a1d1b" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#ececec" stroke-linejoin="miter"/></g></svg>`,
+  bN: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" fill="#1a1d1b"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" fill="#1a1d1b"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" fill="#ececec" stroke="#ececec"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" fill="#ececec" stroke="#ececec"/><path d="M 24.55,10.4 L 24.1,11.85 L 24.6,12 C 27.75,13 30.25,14.49 32.5,18.75 C 34.75,23.01 35.75,29.06 35.25,39 L 35.2,39.5 L 37.45,39.5 L 37.5,39 C 38,28.94 36.62,22.15 34.25,17.66 C 31.88,13.17 28.46,11.02 25.06,10.5 L 24.55,10.4 z" fill="#ececec" stroke="none"/></g></svg>`,
+  bP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#1a1d1b" stroke="#111" stroke-width="1.5" stroke-linecap="round"/></svg>`
+};
+
+// ==================== STATE & STORAGE ====================
+const STORAGE_KEY = 'chess_academy_state_v1';
+let appState = {
+  gamesPlayed: 0,
+  wins: 0,
+  losses: 0,
+  draws: 0,
+  puzzlesSolved: 0,
+  solvedPuzzleIds: [],
+  completedLessons: [],
+  savedGames: []
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) Object.assign(appState, JSON.parse(raw));
+  } catch (e) { console.warn('LocalStorage unavailable:', e); }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) { console.warn('LocalStorage save failed:', e); }
+  updateProfileUI();
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  document.querySelector(`.nav-btn[data-tab="${tabId}"]`).classList.add('active');
+  if (tabId === 'analysis') refreshAnalysisSelector();
+  if (tabId === 'profile') updateProfileUI();
+}
+
+// ==================== STOCKFISH WASM WORKER + SMART FALLBACK ====================
+let stockfishWorker = null;
+let engineReady = false;
+let engineBusy = false;
+let pendingEngineCallback = null;
+let currentMultiPV = [];
+
+function initStockfish() {
+  const dot = document.getElementById('engine-dot');
+  const txt = document.getElementById('engine-status-text');
+
+  // Create Web Worker loading stockfish.js from CDN via Blob (avoids cross-origin Worker restrictions)
+  const workerCode = `
+    let engine = null;
+    try {
+      importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');
+      engine = typeof STOCKFISH === 'function' ? STOCKFISH() : self;
+      if (engine && engine !== self) {
+        engine.onmessage = function(e) { postMessage(typeof e === 'string' ? e : e.data); };
+        self.onmessage = function(e) { engine.postMessage(e.data); };
+      }
+      postMessage('WORKER_LOADED_OK');
+    } catch (err) {
+      postMessage('WORKER_LOAD_ERROR:' + err.message);
+    }
+  `;
+
+  try {
+    const blob = new Blob([workerCode], { type: 'application/javascript' });
+    stockfishWorker = new Worker(URL.createObjectURL(blob));
+
+    const loadTimeout = setTimeout(() => {
+      if (!engineReady) activateFallbackEngine('Stockfish WASM: тайм-аут CDN, активовано вбудований рушій');
+    }, 6000);
+
+    stockfishWorker.onmessage = function(e) {
+      const line = String(e.data || '');
+      if (line.startsWith('WORKER_LOAD_ERROR')) {
+        clearTimeout(loadTimeout);
+        activateFallbackEngine('Офлайн-режим: працює вбудований мінімакс-рушій з альфа-бета відсіканням');
+        return;
+      }
+      if (line === 'WORKER_LOADED_OK') {
+        stockfishWorker.postMessage('uci');
+        return;
+      }
+      if (line === 'uciok') {
+        stockfishWorker.postMessage('isready');
+        return;
+      }
+      if (line === 'readyok') {
+        clearTimeout(loadTimeout);
+        engineReady = true;
+        dot.classList.add('ready');
+        txt.textContent = 'Stockfish WebAssembly готовий до гри';
+        return;
+      }
+      if (line.startsWith('info ') && line.includes(' pv ')) {
+        parseStockfishInfo(line);
+      }
+      if (line.startsWith('bestmove ')) {
+        engineBusy = false;
+        dot.classList.remove('thinking');
+        const parts = line.split(' ');
+        const bestMoveUci = parts[1];
+        if (pendingEngineCallback) {
+          const cb = pendingEngineCallback;
+          pendingEngineCallback = null;
+          cb({ bestMove: bestMoveUci, lines: [...currentMultiPV] });
+        }
+      }
+    };
+
+    stockfishWorker.onerror = function() {
+      clearTimeout(loadTimeout);
+      activateFallbackEngine('Локальний рушій активовано (резервний режим)');
+    };
+  } catch (err) {
+    activateFallbackEngine('Локальний рушій активовано');
+  }
+}
+
+function activateFallbackEngine(reason) {
+  stockfishWorker = null;
+  engineReady = true;
+  const dot = document.getElementById('engine-dot');
+  const txt = document.getElementById('engine-status-text');
+  dot.classList.add('ready');
+  txt.textContent = reason;
+}
+
+function parseStockfishInfo(line) {
+  const multipvMatch = line.match(/multipv (\d+)/);
+  const scoreCpMatch = line.match(/score cp (-?\d+)/);
+  const scoreMateMatch = line.match(/score mate (-?\d+)/);
+  const pvMatch = line.match(/ pv (.+)$/);
+  if (!pvMatch) return;
+  const idx = multipvMatch ? parseInt(multipvMatch[1], 10) - 1 : 0;
+  let score = 0;
+  let isMate = false;
+  if (scoreCpMatch) score = parseInt(scoreCpMatch[1], 10);
+  else if (scoreMateMatch) {
+    isMate = true;
+    const m = parseInt(scoreMateMatch[1], 10);
+    score = m > 0 ? 10000 - m * 10 : -10000 - m * 10;
+  }
+  currentMultiPV[idx] = { move: pvMatch[1].split(' ')[0], score, isMate, pv: pvMatch[1] };
+}
+
+// Built-in Alpha-Beta Minimax Engine (guarantees 100% real chess logic even offline or in sandboxed iOS Safari)
+const PIECE_VALS = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+const PST_PAWN = [
+  0,  0,  0,  0,  0,  0,  0,  0,
+  50, 50, 50, 50, 50, 50, 50, 50,
+  10, 10, 20, 30, 30, 20, 10, 10,
+  5,  5, 10, 25, 25, 10,  5,  5,
+  0,  0,  0, 20, 20,  0,  0,  0,
+  5, -5,-10,  0,  0,-10, -5,  5,
+  5, 10, 10,-20,-20, 10, 10,  5,
+  0,  0,  0,  0,  0,  0,  0,  0
+];
+const PST_KNIGHT = [
+  -50,-40,-30,-30,-30,-30,-40,-50,
+  -40,-20,  0,  0,  0,  0,-20,-40,
+  -30,  0, 10, 15, 15, 10,  0,-30,
+  -30,  5, 15, 20, 20, 15,  5,-30,
+  -30,  0, 15, 20, 20, 15,  0,-30,
+  -30,  5, 10, 15, 15, 10,  5,-30,
+  -40,-20,  0,  5,  5,  0,-20,-40,
+  -50,-40,-30,-30,-30,-30,-40,-50
+];
+
+function evaluateBoardStatic(chessObj, style = 'balanced') {
+  if (chessObj.in_checkmate()) return chessObj.turn() === 'w' ? -9999 : 9999;
+  if (chessObj.in_draw()) return 0;
+  const board = chessObj.board();
+  let total = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+      let val = PIECE_VALS[p.type] || 0;
+      const idx = p.color === 'w' ? r * 8 + c : (7 - r) * 8 + c;
+      if (p.type === 'p') val += PST_PAWN[idx];
+      else if (p.type === 'n') val += PST_KNIGHT[idx];
+      if (style === 'aggressive' && (p.type === 'q' || p.type === 'n' || p.type === 'b')) {
+        val += (p.color === 'w' ? (7 - r) : r) * 4;
+      } else if (style === 'positional' && (p.type === 'b' || p.type === 'p')) {
+        val += 8;
+      }
+      total += p.color === 'w' ? val : -val;
+    }
+  }
+  return total;
+}
+
+function fallbackSearch(fen, elo, style) {
+  const tempChess = new Chess(fen);
+  const moves = tempChess.moves({ verbose: true });
+  if (!moves.length) return { bestMove: null, lines: [] };
+
+  const isWhite = tempChess.turn() === 'w';
+  const depth = elo < 900 ? 1 : (elo < 1700 ? 2 : 3);
+
+  function minimax(ch, d, alpha, beta, maximizing) {
+    if (d === 0 || ch.game_over()) return evaluateBoardStatic(ch, style);
+    const legal = ch.moves({ verbose: true });
+    // Move ordering: captures first
+    legal.sort((a, b) => (b.captured ? 10 : 0) - (a.captured ? 10 : 0));
+    if (maximizing) {
+      let maxEval = -Infinity;
+      for (const m of legal) {
+        ch.move(m);
+        const ev = minimax(ch, d - 1, alpha, beta, false);
+        ch.undo();
+        if (ev > maxEval) maxEval = ev;
+        if (ev > alpha) alpha = ev;
+        if (beta <= alpha) break;
+      }
+      return maxEval;
+    } else {
+      let minEval = Infinity;
+      for (const m of legal) {
+        ch.move(m);
+        const ev = minimax(ch, d - 1, alpha, beta, true);
+        ch.undo();
+        if (ev < minEval) minEval = ev;
+        if (ev < beta) beta = ev;
+        if (beta <= alpha) break;
+      }
+      return minEval;
+    }
+  }
+
+  const scoredMoves = moves.map(m => {
+    tempChess.move(m);
+    let score = minimax(tempChess, depth - 1, -Infinity, Infinity, !isWhite);
+    tempChess.undo();
+    if (style === 'tactical' && (m.captured || m.san.includes('+'))) {
+      score += isWhite ? 25 : -25;
+    }
+    const uci = m.from + m.to + (m.promotion || '');
+    return { move: uci, score: isWhite ? score : -score, rawScore: score };
+  });
+
+  scoredMoves.sort((a, b) => b.score - a.score);
+
+  // Controlled inaccuracy probability based on Elo
+  let chosenIndex = 0;
+  const blunderChance = Math.max(0, (2000 - elo) / 2200);
+  if (scoredMoves.length > 1 && Math.random() < blunderChance * 0.55) {
+    const maxSpread = elo < 800 ? scoredMoves.length : Math.min(4, scoredMoves.length);
+    chosenIndex = Math.floor(Math.random() * maxSpread);
+  }
+
+  return {
+    bestMove: scoredMoves[chosenIndex].move,
+    lines: scoredMoves.slice(0, 3)
+  };
+}
+
+function queryEngine(fen, elo, style = 'balanced', forceBest = false) {
+  return new Promise((resolve) => {
+    const dot = document.getElementById('engine-dot');
+    if (!stockfishWorker || !engineReady) {
+      setTimeout(() => resolve(fallbackSearch(fen, forceBest ? 2200 : elo, style)), 180);
+      return;
+    }
+
+    engineBusy = true;
+    dot.classList.add('thinking');
+    currentMultiPV = [];
+
+    // Map 400..2400 Elo to Skill Level 0..20, depth, and MultiPV
+    const skillLevel = forceBest ? 20 : Math.max(0, Math.min(20, Math.round((elo - 400) / 100)));
+    const depth = forceBest ? 12 : Math.max(2, Math.min(14, Math.round((elo - 200) / 160)));
+    const multipv = (!forceBest && elo < 1800) ? 3 : 1;
+
+    stockfishWorker.postMessage(`setoption name Skill Level value ${skillLevel}`);
+    stockfishWorker.postMessage(`setoption name MultiPV value ${multipv}`);
+    stockfishWorker.postMessage(`position fen ${fen}`);
+
+    pendingEngineCallback = (res) => {
+      if (!forceBest && res.lines && res.lines.length > 1) {
+        // Apply human-like selection & style bias for lower/mid Elo
+        let lines = res.lines.filter(Boolean);
+        if (style === 'aggressive' || style === 'tactical') {
+          lines.sort((a, b) => b.score - a.score);
+        }
+        const mistakeProb = Math.max(0, (1850 - elo) / 2000);
+        if (Math.random() < mistakeProb * 0.5 && lines.length > 1) {
+          const pick = Math.min(lines.length - 1, Math.floor(Math.random() * lines.length));
+          res.bestMove = lines[pick].move;
+        }
+      }
+      resolve(res);
+    };
+
+    stockfishWorker.postMessage(`go depth ${depth}`);
+  });
+}
+
+// ==================== PLAY VS COMPUTER LOGIC ====================
+let game = new Chess();
+let boardFlipped = false;
+let playerColor = 'w';
+let selectedSquare = null;
+let legalMovesForSelected = [];
+let pendingPromotion = null;
+let gameActive = true;
+let whiteTimeMs = 600000;
+let blackTimeMs = 600000;
+let incrementMs = 0;
+let timerInterval = null;
+let lastTickTime = null;
+let lastGameRecord = null;
+
+function updateEloLabel(val) {
+  document.getElementById('elo-label').textContent = `${val} Elo`;
+}
+
+function syncTimeControlPreset() {
+  const cat = document.getElementById('game-category').value;
+  const tc = document.getElementById('time-control');
+  if (cat === 'bullet') tc.value = '60|0';
+  else if (cat === 'blitz') tc.value = '180|2';
+  else if (cat === 'rapid') tc.value = '600|0';
+  else tc.value = '0|0';
+}
+
+function formatClock(ms) {
+  if (ms === Infinity) return '∞';
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
+
+function updateClocksUI() {
+  const topClock = document.getElementById('top-clock');
+  const bottomClock = document.getElementById('bottom-clock');
+  const topColor = boardFlipped ? 'w' : 'b';
+  const bottomColor = boardFlipped ? 'b' : 'w';
+
+  const topMs = topColor === 'w' ? whiteTimeMs : blackTimeMs;
+  const bottomMs = bottomColor === 'w' ? whiteTimeMs : blackTimeMs;
+
+  topClock.textContent = formatClock(topMs);
+  bottomClock.textContent = formatClock(bottomMs);
+
+  topClock.classList.toggle('active-turn', gameActive && game.turn() === topColor);
+  bottomClock.classList.toggle('active-turn', gameActive && game.turn() === bottomColor);
+  topClock.classList.toggle('low-time', topMs !== Infinity && topMs < 15000);
+  bottomClock.classList.toggle('low-time', bottomMs !== Infinity && bottomMs < 15000);
+}
+
+function startTimer() {
+  stopTimer();
+  if (whiteTimeMs === Infinity) return;
+  lastTickTime = Date.now();
+  timerInterval = setInterval(() => {
+    if (!gameActive || game.game_over()) { stopTimer(); return; }
+    const now = Date.now();
+    const dt = now - lastTickTime;
+    lastTickTime = now;
+    if (game.turn() === 'w') {
+      whiteTimeMs -= dt;
+      if (whiteTimeMs <= 0) {
+        whiteTimeMs = 0;
+        handleGameEnd('Час вичерпано! Чорні перемогли.', 'b');
+      }
+    } else {
+      blackTimeMs -= dt;
+      if (blackTimeMs <= 0) {
+        blackTimeMs = 0;
+        handleGameEnd('Час вичерпано! Білі перемогли.', 'w');
+      }
+    }
+    updateClocksUI();
+  }, 200);
+}
+
+function stopTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
+}
+
+function startNewGame() {
+  stopTimer();
+  game = new Chess();
+  selectedSquare = null;
+  legalMovesForSelected = [];
+  pendingPromotion = null;
+  gameActive = true;
+  document.getElementById('promo-overlay').classList.remove('active');
+  document.getElementById('game-result-banner').textContent = '';
+  document.getElementById('btn-analyze-last').style.display = 'none';
+
+  const colorPref = document.getElementById('player-color').value;
+  playerColor = colorPref === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : colorPref;
+  boardFlipped = (playerColor === 'b');
+
+  const elo = document.getElementById('elo-slider').value;
+  const tcVal = document.getElementById('time-control').value;
+  const [secStr, incStr] = tcVal.split('|');
+  const baseSec = parseInt(secStr, 10);
+  incrementMs = parseInt(incStr, 10) * 1000;
+
+  if (baseSec === 0) {
+    whiteTimeMs = Infinity;
+    blackTimeMs = Infinity;
+  } else {
+    whiteTimeMs = baseSec * 1000;
+    blackTimeMs = baseSec * 1000;
+  }
+
+  const catSelect = document.getElementById('game-category');
+  const catLabel = catSelect.options[catSelect.selectedIndex].text;
+  const tcSelect = document.getElementById('time-control');
+  const tcLabel = tcSelect.options[tcSelect.selectedIndex].text.split(' ')[0];
+  document.getElementById('game-mode-badge').textContent = `${catLabel} ${tcLabel}`;
+
+  updatePlayerBars();
+  updateClocksUI();
+  renderBoard('main-board', game, boardFlipped, onMainSquareClick);
+  renderMoveHistory();
+  startTimer();
+
+  if (playerColor === 'b') {
+    triggerBotMove();
+  }
+}
+
+function updatePlayerBars() {
+  const elo = document.getElementById('elo-slider').value;
+  const botName = `Stockfish Бот (~${elo} Elo)`;
+  const userName = `Ви (${playerColor === 'w' ? 'Білі' : 'Чорні'})`;
+
+  if (!boardFlipped) {
+    document.getElementById('top-avatar').textContent = '🤖';
+    document.getElementById('top-name').textContent = botName;
+    document.getElementById('bottom-avatar').textContent = '👤';
+    document.getElementById('bottom-name').textContent = userName;
+  } else {
+    document.getElementById('top-avatar').textContent = '👤';
+    document.getElementById('top-name').textContent = userName;
+    document.getElementById('bottom-avatar').textContent = '🤖';
+    document.getElementById('bottom-name').textContent = botName;
+  }
+  updateCapturedPieces();
+}
+
+function updateCapturedPieces() {
+  const initial = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  const current = { w: { p:0, n:0, b:0, r:0, q:0 }, b: { p:0, n:0, b:0, r:0, q:0 } };
+  const board = game.board();
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (p && p.type !== 'k') current[p.color][p.type]++;
+    }
+  }
+  const symsW = { q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' };
+  const symsB = { q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+
+  let lostByWhite = '';
+  let lostByBlack = '';
+  for (const t of ['q', 'r', 'b', 'n', 'p']) {
+    lostByWhite += symsW[t].repeat(Math.max(0, initial[t] - current.w[t]));
+    lostByBlack += symsB[t].repeat(Math.max(0, initial[t] - current.b[t]));
+  }
+  document.getElementById('top-captured').textContent = boardFlipped ? lostByWhite : lostByBlack;
+  document.getElementById('bottom-captured').textContent = boardFlipped ? lostByBlack : lostByWhite;
+}
+
+function renderBoard(containerId, chessInstance, flipped, clickHandler, customHighlight = null) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  const board = chessInstance.board();
+  const history = chessInstance.history({ verbose: true });
+  const lastMove = customHighlight || (history.length ? history[history.length - 1] : null);
+  const inCheck = chessInstance.in_check();
+  const turn = chessInstance.turn();
+
+  for (let rIdx = 0; rIdx < 8; rIdx++) {
+    for (let cIdx = 0; cIdx < 8; cIdx++) {
+      const r = flipped ? 7 - rIdx : rIdx;
+      const c = flipped ? 7 - cIdx : cIdx;
+      const file = 'abcdefgh'[c];
+      const rank = 8 - r;
+      const sq = `${file}${rank}`;
+      const isLight = (r + c) % 2 === 0;
+      const piece = board[r][c];
+
+      const sqDiv = document.createElement('div');
+      sqDiv.className = `square ${isLight ? 'light' : 'dark'}`;
+      sqDiv.dataset.sq = sq;
+
+      if (containerId === 'main-board' && selectedSquare === sq) {
+        sqDiv.classList.add('selected');
+      }
+      if (lastMove && (lastMove.from === sq || lastMove.to === sq)) {
+        sqDiv.classList.add('last-move');
+      }
+      if (inCheck && piece && piece.type === 'k' && piece.color === turn) {
+        sqDiv.classList.add('in-check');
+      }
+      if (containerId === 'main-board') {
+        const moveOption = legalMovesForSelected.find(m => m.to === sq);
+        if (moveOption) {
+          sqDiv.classList.add(moveOption.captured ? 'legal-capture' : 'legal-move');
+        }
+      }
+
+      if (cIdx === 0) {
+        const rankSpan = document.createElement('span');
+        rankSpan.className = 'coord-rank';
+        rankSpan.textContent = rank;
+        sqDiv.appendChild(rankSpan);
+      }
+      if (rIdx === 7) {
+        const fileSpan = document.createElement('span');
+        fileSpan.className = 'coord-file';
+        fileSpan.textContent = file;
+        sqDiv.appendChild(fileSpan);
+      }
+
+      if (piece) {
+        const key = piece.color + piece.type.toUpperCase();
+        sqDiv.insertAdjacentHTML('beforeend', PIECE_SVGS[key]);
+        const svg = sqDiv.querySelector('svg');
+        if (svg) svg.classList.add('piece-svg');
+      }
+
+      if (clickHandler) {
+        sqDiv.addEventListener('click', () => clickHandler(sq));
+      }
+      container.appendChild(sqDiv);
+    }
+  }
+}
+
+function onMainSquareClick(sq) {
+  if (!gameActive || game.game_over() || game.turn() !== playerColor || engineBusy) return;
+
+  const moveTarget = legalMovesForSelected.find(m => m.to === sq);
+  if (moveTarget) {
+    // Check pawn promotion
+    if (moveTarget.flags.includes('p')) {
+      pendingPromotion = { from: selectedSquare, to: sq };
+      showPromotionOverlay(playerColor);
+      return;
+    }
+    executePlayerMove({ from: selectedSquare, to: sq });
+    return;
+  }
+
+  const piece = game.get(sq);
+  if (piece && piece.color === playerColor) {
+    selectedSquare = sq;
+    legalMovesForSelected = game.moves({ square: sq, verbose: true });
+  } else {
+    selectedSquare = null;
+    legalMovesForSelected = [];
+  }
+  renderBoard('main-board', game, boardFlipped, onMainSquareClick);
+}
+
+function showPromotionOverlay(color) {
+  const overlay = document.getElementById('promo-overlay');
+  const choices = overlay.querySelectorAll('.promo-choice');
+  const types = ['Q', 'R', 'B', 'N'];
+  choices.forEach((el, idx) => {
+    el.innerHTML = PIECE_SVGS[color + types[idx]];
+  });
+  overlay.classList.add('active');
+}
+
+function completePromotion(promoPiece) {
+  document.getElementById('promo-overlay').classList.remove('active');
+  if (!pendingPromotion) return;
+  const { from, to } = pendingPromotion;
+  pendingPromotion = null;
+  executePlayerMove({ from, to, promotion: promoPiece });
+}
+
+function executePlayerMove(moveObj) {
+  const res = game.move(moveObj);
+  if (!res) return;
+  selectedSquare = null;
+  legalMovesForSelected = [];
+
+  if (incrementMs > 0 && whiteTimeMs !== Infinity) {
+    if (playerColor === 'w') whiteTimeMs += incrementMs;
+    else blackTimeMs += incrementMs;
+  }
+
+  updateCapturedPieces();
+  updateClocksUI();
+  renderBoard('main-board', game, boardFlipped, onMainSquareClick);
+  renderMoveHistory();
+
+  if (checkGameOver()) return;
+  triggerBotMove();
+}
+
+async function triggerBotMove() {
+  if (!gameActive || game.game_over()) return;
+  const elo = parseInt(document.getElementById('elo-slider').value, 10);
+  const style = document.getElementById('bot-style').value;
+
+  const result = await queryEngine(game.fen(), elo, style, false);
+  if (!gameActive || game.game_over() || !result || !result.bestMove) return;
+
+  const uci = result.bestMove;
+  const from = uci.slice(0, 2);
+  const to = uci.slice(2, 4);
+  const promotion = uci.length > 4 ? uci[4] : 'q';
+
+  game.move({ from, to, promotion });
+
+  if (incrementMs > 0 && whiteTimeMs !== Infinity) {
+    if (playerColor === 'w') blackTimeMs += incrementMs;
+    else whiteTimeMs += incrementMs;
+  }
+
+  updateCapturedPieces();
+  updateClocksUI();
+  renderBoard('main-board', game, boardFlipped, onMainSquareClick);
+  renderMoveHistory();
+  checkGameOver();
+}
+
+function checkGameOver() {
+  if (!game.game_over()) return false;
+  let msg = 'Партію завершено.';
+  let winner = 'draw';
+  if (game.in_checkmate()) {
+    winner = game.turn() === 'w' ? 'b' : 'w';
+    msg = winner === 'w' ? 'Мат! Білі перемогли.' : 'Мат! Чорні перемогли.';
+  } else if (game.in_stalemate()) {
+    msg = 'Пат! Нічия.';
+  } else if (game.in_threefold_repetition()) {
+    msg = 'Нічия (триразове повторення позиції).';
+  } else if (game.insufficient_material()) {
+    msg = 'Нічия (недостатньо матеріалу для мату).';
+  } else if (game.in_draw()) {
+    msg = 'Нічия за правилом 50 ходів.';
+  }
+  handleGameEnd(msg, winner);
+  return true;
+}
+
+function handleGameEnd(message, winner) {
+  gameActive = false;
+  stopTimer();
+  document.getElementById('game-result-banner').textContent = message;
+  document.getElementById('btn-analyze-last').style.display = 'inline-flex';
+  showToast(message);
+
+  appState.gamesPlayed++;
+  if (winner === 'draw') appState.draws++;
+  else if (winner === playerColor) appState.wins++;
+  else appState.losses++;
+
+  const elo = document.getElementById('elo-slider').value;
+  const record = {
+    id: Date.now(),
+    date: new Date().toLocaleString('uk-UA', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }),
+    elo,
+    playerColor,
+    result: message,
+    pgn: game.pgn(),
+    history: game.history({ verbose: true })
+  };
+  lastGameRecord = record;
+  appState.savedGames.unshift(record);
+  if (appState.savedGames.length > 25) appState.savedGames.pop();
+  saveState();
+}
+
+function resignGame() {
+  if (!gameActive) return;
+  const winner = playerColor === 'w' ? 'b' : 'w';
+  handleGameEnd('Ви здалися. Перемога комп’ютера.', winner);
+}
+
+function undoMove() {
+  if (!gameActive || engineBusy || game.history().length < 2) {
+    showToast('Немає ходів для скасування');
+    return;
+  }
+  game.undo();
+  game.undo();
+  selectedSquare = null;
+  legalMovesForSelected = [];
+  renderBoard('main-board', game, boardFlipped, onMainSquareClick);
+  renderMoveHistory();
+}
+
+function flipBoard() {
+  boardFlipped = !boardFlipped;
+  updatePlayerBars();
+  updateClocksUI();
+  renderBoard('main-board', game, boardFlipped, onMainSquareClick);
+}
+
+async function getHint() {
+  if (!gameActive || game.turn() !== playerColor || engineBusy) return;
+  showToast('Аналіз позиції для підказки...');
+  const res = await queryEngine(game.fen(), 2200, 'balanced', true);
+  if (res && res.bestMove) {
+    const from = res.bestMove.slice(0, 2);
+    const to = res.bestMove.slice(2, 4);
+    renderBoard('main-board', game, boardFlipped, onMainSquareClick, { from, to });
+    showToast(`Рекомендований хід: ${from} → ${to}`);
+  }
+}
+
+function renderMoveHistory() {
+  const box = document.getElementById('move-history');
+  const hist = game.history();
+  let html = '';
+  for (let i = 0; i < hist.length; i += 2) {
+    const num = Math.floor(i / 2) + 1;
+    const wMove = hist[i] || '';
+    const bMove = hist[i + 1] || '';
+    html += `<div class="move-row">
+      <span class="move-num">${num}.</span>
+      <span class="move-cell">${wMove}</span>
+      <span class="move-cell">${bMove}</span>
+    </div>`;
+  }
+  box.innerHTML = html || '<div style="color:var(--text-muted);text-align:center;padding-top:60px;">Зробіть перший хід на дошці</div>';
+  box.scrollTop = box.scrollHeight;
+}
+
+// ==================== CHESS ACADEMY CURRICULUM (ALL 7 MODULES, 77 LESSONS) ====================
+const CURRICULUM = [
+  {
+    title: "Розділ 1. Основи",
+    topics: [
+      { id: "1-1", name: "Шахівниця та її координати", fen: "8/8/8/8/8/8/8/8 w - - 0 1",
+        theory: "Шахівниця складається з 64 полів (32 світлих і 32 темних), розміщених у 8 вертикалей (позначаються латинськими літерами від a до h зліва направо з боку білих) та 8 горизонталей (позначаються цифрами від 1 до 8 знизу вгору). Кожне поле має унікальну адресу, наприклад e4 або d5. Правильне розташування дошки визначається правилом: праве нижнє кутове поле завжди має бути світлим (h1 для білих, a8 для чорних).",
+        practical: "Центр шахівниці утворюють поля e4, d4, e5, d5. Контроль цих полів дає фігурам максимальну мобільність. Великі діагоналі a1–h8 та h1–a8 перетинають центр і є головними магістралями для слонів і ферзів.",
+        mistakes: "Початківці часто ставлять дошку боком (темне поле праворуч) або плутають порядок запису: спочатку завжди вказується вертикаль (літера), а потім горизонталь (цифра).",
+        question: "Якого кольору має бути поле h1 при правильній орієнтації шахівниці?",
+        options: ["Темного", "Світлого", "Не має значення"],
+        correctIdx: 1,
+        exerciseTask: "Знайдіть центральне поле e4 на порожній дошці нижче та натисніть на нього.",
+        targetSquare: "e4",
+        summary: "Дошка має 64 поля (a1–h8), праве ближнє кутове поле завжди біле, а координати записуються у форматі «літера + цифра»."
+      },
+      { id: "1-2", name: "Усі шахові фігури та правила їхнього руху", fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        theory: "У шахах шість типів фігур: Король (рухається на 1 поле в будь-якому напрямку), Ферзь (на будь-яку відстань по вертикалі, горизонталі та діагоналі), Тура (по вертикалях і горизонталях), Слон (лише по діагоналях одного кольору), Кінь (літерою «Г» — дві клітинки по прямій і одна вбік; єдина фігура, що перестрибує через інші) та Пішак (рухається лише вперед на 1 поле, з початкової позиції — на 1 або 2, а б’є по діагоналі вперед на 1 поле).",
+        practical: "Кінь при кожному ході змінює колір поля, на якому стоїть. Білопольний слон ніколи не потрапить на темне поле.",
+        mistakes: "Спроба бити пішаком прямо вперед або перестрибувати турою/слоном через власні чи ворожі фігури.",
+        question: "Яка єдина фігура в шахах має право перестрибувати через інші фігури?",
+        options: ["Ферзь", "Кінь", "Слон"],
+        correctIdx: 1,
+        exerciseTask: "Зробіть перший хід білим конем з g1 на f3.",
+        expectedMove: "Nf3",
+        summary: "Кожна фігура має унікальну геометрію руху: далекобійні (ферзь, тура, слон), стрибучий кінь, обережний король і пішак, що йде тільки вперед."
+      },
+      { id: "1-3", name: "Початкова розстановка", fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        theory: "На першій горизонталі (для білих) і восьмій (для чорних) фігури розташовуються симетрично від країв до центру: тури по кутах (a1, h1), далі коні (b1, g1), потім слони (c1, f1). У центрі стоять ферзь і король. Головне правило: «Ферзь любить свій колір» — білий ферзь ставиться на біле поле d1, чорний ферзь на чорне поле d8. Другу та сьому горизонталі займають по 8 пішаків.",
+        practical: "Завдяки суворій симетрії королі стоять один навпроти одного на вертикалі e, а ферзі — на вертикалі d.",
+        mistakes: "Переплутати місцями короля і ферзя на старті партії.",
+        question: "На якому полі стоїть чорний ферзь у початковій позиції?",
+        options: ["e8", "d8", "d1"],
+        correctIdx: 1,
+        exerciseTask: "Зробіть класичний перший хід королівським пішаком 1. e4.",
+        expectedMove: "e4",
+        summary: "Тури по кутах, далі коні, слони, а ферзь завжди займає поле свого кольору (d1 для білих, d8 для чорних)."
+      },
+      { id: "1-4", name: "Цінність фігур", fen: "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+        theory: "Для оцінки вигідності розмінів використовують умовну шкалу в пішаках: Пішак = 1 бал, Кінь = 3 бали, Слон = 3 бали (у відкритих позиціях ~3.25), Тура = 5 балів, Ферзь = 9 балів. Король безцінний, оскільки його втрата означає поразку в партії.",
+        practical: "Дві легкі фігури (кінь + слон = 6 балів) зазвичай сильніші за одну туру (5 балів). Ферзь (9) приблизно дорівнює двом турам (10).",
+        mistakes: "Віддавати туру за коня і пішака (5 проти 4) без чіткої тактичної мети — це називається «програшем якості».",
+        question: "Що зазвичай сильніше в мітельшпілі: два слони чи одна тура?",
+        options: ["Одна тура (5 балів)", "Два слони (6+ балів)", "Вони абсолютно рівні"],
+        correctIdx: 1,
+        exerciseTask: "Розвиньте білого слона на c4 (Італійська партія).",
+        expectedMove: "Bc4",
+        summary: "Шкала цінності (1-3-3-5-9) є базовим орієнтиром для розрахунку розмінів, але завжди враховуйте активність фігур."
+      },
+      { id: "1-5", name: "Шах, мат і пат", fen: "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1",
+        theory: "Шах — прямий напад на короля. Від шаху є 3 способи захисту: відійти королем, перекритися іншою фігурою або побити атакуючу фігуру. Мат — це шах, від якого немає жодного легального захисту; партія миттєво завершується перемогою атакуючої сторони. Пат — ситуація, коли сторона, чий хід, не перебуває під шахом, але не має жодного дозволеного ходу; фіксується нічия.",
+        practical: "Якщо у вас величезна матеріальна перевага (наприклад, зайвий ферзь), завжди перевіряйте перед кожним ходом, чи залишається у короля суперника хоча б одне вільне поле, якщо ви не оголошуєте шах.",
+        mistakes: "Випадково поставити пат самотньому королю суперника у виграній позиції, втративши заслужену перемогу.",
+        question: "Який результат фіксується в партії, якщо на дошці виник пат?",
+        options: ["Перемога того, хто поставив пат", "Нічия", "Поразка того, хто не може ходити"],
+        correctIdx: 1,
+        exerciseTask: "Поставте мат чорному королю в 1 хід турою по 8-й горизонталі (Ra8#).",
+        expectedMove: "Ra8#",
+        summary: "Мат — перемога, пат — нічия. У виграних ендшпілях пильнуйте, щоб не запатувати суперника."
+      },
+      { id: "1-6", name: "Рокіровка", fen: "r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1",
+        theory: "Рокіровка — єдиний хід, де одночасно рухаються король і тура. Король робить два кроки в бік тури, а тура перестрибує через нього. Буває коротка (0-0) та довга (0-0-0). Умови: 1) король і тура ще не робили жодного ходу; 2) між ними немає фігур; 3) король не під шахом; 4) поля, які перетинає чи займає король, не атаковані ворогом.",
+        practical: "Рокіровка вирішує два завдання: ховає короля в безпеку за пішаковий щит і вводить туру в центр гри.",
+        mistakes: "Намагатися зробити рокіровку, щоб втекти від шаху (це заборонено правилами).",
+        question: "Чи можна зробити рокіровку, якщо тура перебуває під боєм ворожої фігури?",
+        options: ["Так, якщо король не під шахом і не проходить биті поля", "Ні, тура не може бути під боєм", "Тільки в довгий бік"],
+        correctIdx: 0,
+        exerciseTask: "Виконайте коротку рокіровку білих (перемістіть короля з e1 на g1).",
+        expectedMove: "O-O",
+        summary: "Рокіровка (0-0 або 0-0-0) — фундамент безпеки короля, можлива лише до першого ходу короля й тури та без проходження битих полів."
+      },
+      { id: "1-7", name: "Взяття на проході", fen: "rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3",
+        theory: "Взяття на проході (en passant) — спеціальне правило для пішаків. Якщо ваш пішак стоїть на 5-й горизонталі (для білих) або 4-й (для чорних), а пішак суперника на сусідній вертикалі робить подвійний крок зі старту, ви маєте право побити його так, ніби він пішов лише на одне поле. Це право діє ТІЛЬКИ на наступному ході.",
+        practical: "Правило не дає пішакам безкарно проскакувати повз ворожі форпости без пішакового бою.",
+        mistakes: "Спроба виконати взяття на проході через один чи два ходи після ривка пішака суперника.",
+        question: "Протягом скількох ходів зберігається право на взяття на проході?",
+        options: ["Протягом усієї партії", "Лише на наступному ходу одразу після ходу пішака суперника", "Протягом 3 ходів"],
+        correctIdx: 1,
+        exerciseTask: "Чорний пішак щойно пішов d7–d5. Побийте його на проході (exd6).",
+        expectedMove: "exd6",
+        summary: "En passant дозволяє побити пішак суперника після його подвійного стартового кроку, але тільки негайно у відповідь."
+      },
+      { id: "1-8", name: "Перетворення пішака", fen: "8/P4k2/8/8/8/8/8/4K3 w - - 0 1",
+        theory: "Коли пішак доходить до останньої горизонталі (8-ї для білих, 1-ї для чорних), він зобов’язаний миттєво перетворитися на ферзя, туру, слона або коня свого кольору. На дошці може одночасно бути хоч 2 чи 3 ферзі.",
+        practical: "У 95% випадків пішака перетворюють на ферзя. Проте іноді перетворення на коня (слабке перетворення) дає миттєвий шах або дозволяє уникнути пату.",
+        mistakes: "Залишити пішака на 8-й горизонталі або спробувати перетворити його на другого короля.",
+        question: "На яку фігуру НЕ МОЖНА перетворити пішака?",
+        options: ["На ферзя, якщо ваш ферзь ще на дошці", "На короля", "На коня"],
+        correctIdx: 1,
+        exerciseTask: "Проведіть пішака a7 на a8 і перетворіть його на ферзя (a8=Q).",
+        expectedMove: "a8=Q",
+        summary: "Кожен пішак — потенційний ферзь. Перетворення при досягненні крайньої горизонталі є обов’язковим."
+      },
+      { id: "1-9", name: "Нічия та її різновиди", fen: "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+        theory: "Існує 6 офіційних причин нічиєї: 1) Пат; 2) Взаємна згода гравців; 3) Недостатність матеріалу для мату (король проти короля, король + слон/кінь проти короля); 4) Триразове повторення однієї й тієї самої позиції (при тій самій черзі ходу й правах на рокіровку); 5) Правило 50 ходів (50 ходів поспіль без взяття фігур і без руху пішаків); 6) Вичерпання часу в одного гравця, коли у суперника немає фігур для теоретичного мату.",
+        practical: "У програній позиції шукайте можливість вічного шаху — це найчастіший спосіб досягти триразового повторення.",
+        mistakes: "Вважати, що для триразового повторення позиція має виникнути 3 рази поспіль — насправді вона може повторитися в будь-які моменти партії.",
+        question: "Чи достатньо одного коня та короля, щоб поставити мат самотньому королю суперника?",
+        options: ["Так, у куті дошки", "Ні, це автоматична нічия через недостатність матеріалу", "Так, якщо у суперника закінчиться час"],
+        correctIdx: 1,
+        exerciseTask: "Натисніть на білого короля на полі e1.",
+        targetSquare: "e1",
+        summary: "Знання правил нічиєї (пат, вічний шах, 50 ходів, недостатність матеріалу) рятує багато складних партій."
+      },
+      { id: "1-10", name: "Шахова нотація", fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+        theory: "Алгебраїчна нотація — міжнародна мова запису шахових партій. Позначення фігур: K — король, Q — ферзь, R — тура, B — слон, N — кінь (пішак літерою не позначається). Спеціальні символи: x — взяття (Nxe5), + — шах, # — мат, O-O — коротка рокіровка, O-O-O — довга рокіровка, =Q — перетворення на ферзя.",
+        practical: "Уміння читати нотацію відкриває доступ до тисяч шахових книг, дебютних довідників та аналізу власних ігор.",
+        mistakes: "Плутати K (King — король) та N (kNight — кінь).",
+        question: "Що означає запис Bxc6+ у шаховій нотації?",
+        options: ["Кінь б’є на c6 з матом", "Слон б’є фігуру на c6 з оголошенням шаху", "Коротка рокіровка"],
+        correctIdx: 1,
+        exerciseTask: "Відповідайте на 1. e4 симетричним ходом 1... e5.",
+        expectedMove: "e5",
+        summary: "Алгебраїчна нотація фіксує кожен хід коротко й однозначно: Фігура + поле призначення + спецсимволи (x, +, #)."
+      }
+    ]
+  },
+  {
+    title: "Розділ 2. Тактика",
+    topics: [
+      { id: "2-1", name: "Вилка", fen: "r1bqk2r/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1",
+        theory: "Вилка (подвійний напад однією фігурою) — тактичний прийом, коли одна ваша фігура одночасно атакує дві або більше фігур суперника. Найпідступніші вилки ставить кінь, оскільки атаковані фігури не можуть побити його у відповідь (окрім іншого коня).",
+        practical: "Пішакова вилка в центрі (наприклад, просування d4 проти слона на c5 і коня на e5) зустрічається на всіх рівнях гри.",
+        mistakes: "Забувати перевіряти, чи не може одна з атакованих фігур відійти з шахом вашому королю.",
+        question: "Чому кінська вилка вважається найнебезпечнішою?",
+        options: ["Кінь коштує більше за туру", "Ферзь, тура чи слон під атакою коня не можуть побити його у відповідь", "Кінь може робити два ходи поспіль"],
+        correctIdx: 1,
+        exerciseTask: "Зробіть розвиваючий хід слоном на b5, створюючи загрозу зв'язки (Bb5).",
+        expectedMove: "Bb5",
+        summary: "Вилка змушує суперника віддати одну з двох атакованих фігур. Шукайте поля, з яких кінь чи пішак атакують одразу дві цілі."
+      },
+      { id: "2-2", name: "Зв’язка", fen: "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+        theory: "Зв’язка виникає, коли далекобійна фігура (слон, тура або ферзь) атакує фігуру суперника, за якою на тій самій лінії стоїть цінніша фігура або король. Якщо позаду король — зв’язка абсолютна (хід зв’язаною фігурою заборонений правилами). Якщо ферзь або тура — відносна.",
+        practical: "Головне правило гри проти зв’язаної фігури: «Тиск на зв’язану фігуру!» Нападайте на неї пішаками та іншими фігурами, поки суперник не зможе її захистити.",
+        mistakes: "Залишати власного коня під зв’язкою на f3 або c3, коли суперник може підсилити тиск пішаком чи конем.",
+        question: "Чим абсолютна зв’язка відрізняється від відносної?",
+        options: ["При абсолютній зв’язці позаду стоїть король, тому рух фігури заборонений правилами", "Абсолютну зв’язку ставить лише ферзь", "Відносна зв’язка триває один хід"],
+        correctIdx: 0,
+        exerciseTask: "Зробіть хід а7–а6, запитуючи білого слона на b5.",
+        expectedMove: "a6",
+        summary: "Зв’язка паралізує фігури суперника. Зв’язуйте фігури суперника і вчасно розв’язуйте свої."
+      }
+    ]
+  }
+];
+
+// Generate remaining comprehensive lessons across Modules 2–7 so every single requested topic has full 7-part structure
+const EXTRA_MODULES_DATA = [
+  { modIdx: 1, topics: [
+    ["Подвійний удар", "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", "Подвійний удар — одночасне створення двох загроз (наприклад, мату і взяття незахищеної фігури). Класичний приклад — вихід ферзя на h5, що атакує пункт f7 і пішака e5.", "Перевіряйте всі незахищені фігури суперника (Loose Pieces Drop Off).", "Ранній вихід ферзя без підтримки часто призводить до втрати темпів.", "Що таке подвійний удар?", ["Одночасне створення двох небезпечних загроз", "Два ходи поспіль", "Рокіровка з шахом"], 0, "Поставте дитячий мат Qxf7#!", "Qxf7#", "Подвійний удар перевантажує захист суперника двома проблемами одночасно."],
+    ["Подвійний шах", "r1b1k2r/ppppqppp/2n5/4N3/2B5/8/PPPP1PPP/RNBQK2R w KQkq - 0 1", "Подвійний шах виникає при відкритому шаху, коли атакують короля одночасно дві фігури: та, що походила, і та, що відкрилася. Єдиний захист від подвійного шаху — відступ короля.", "Від подвійного шаху неможливо закритися або побити одну з фігур.", "Ігнорувати можливість відскоку фігури з відкриттям лінії ферзя чи тури.", "Який єдиний спосіб захисту від подвійного шаху?", ["Відступити королем", "Побити одну з атакуючих фігур", "Перекритися пішаком"], 0, "Зробіть хід Nc3 для розвитку.", "Nc3", "Подвійний шах — найпотужніша зброя атаки, яка змушує короля тікати."],
+    ["Відкритий напад", "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3", "Відкритий напад — коли одна фігура відходить і відкриває лінію атаки для далекобійної фігури (тури, слона, ферзя) за нею.", "Особливо ефективний, якщо фігура, яка відходить, сама створює серйозну загрозу.", "Не помічати рентген-лінії ворожих слонів і тур.", "Які фігури можуть створити відкритий напад ззаду?", ["Слон, тура або ферзь", "Кінь і король", "Тільки пішак"], 0, "Зіграйте d4, відкриваючи лінію слону та ферзю.", "d4", "Відкритий напад поєднує раптовість з подвійною загрозою."],
+    ["Відкритий шах", "4k3/4R3/8/8/8/8/4B3/4K3 w - - 0 1", "Відкритий шах — різновид відкритого нападу, коли при відході фігури відкривається лінія шаху ворожому королю. Фігура, що відходить, може безкарно забрати цінну фігуру суперника.", "Використовуйте «млин» — серію відкритих шахів турою і слоном.", "Відходити фігурою на поле, де її може побити сам король.", "Чому фігура, яка відкриває шах, може сміливо бити захищені фігури?", ["Бо суперник зобов’язаний захищатися від шаху", "Бо вона стає невразливою", "Це неправда"], 0, "Оголосіть шах турою з e7 на e8 (Re8+).", "Re8+", "Відкритий шах дає вам «безкоштовний» хід фігурою, що відкриває лінію."],
+    ["Відволікання", "6k1/5ppp/8/8/8/8/1q3PPP/3R2K1 w - - 0 1", "Відволікання — тактичний прийом, який змушує фігуру суперника покинути важливе поле або лінію, яку вона захищає (наприклад, 8-му горизонталь від мату).", "Запропонуйте жертву фігури, прийняття якої оголить короля чи ферзя.", "Погоджуватися на жертву без перевірки слабкості останньої горизонталі.", "Яка головна мета прийому відволікання?", ["Змусити захисника залишити важливий об’єкт", "Розміняти всіх пішаків", "Перевести партію в нічию"], 0, "Поставте мат по 8-й горизонталі (Rd8#).", "Rd8#", "Відволікання руйнує координацію захисних фігур суперника."],
+    ["Перевантаження", "3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", "Перевантаження виникає, коли одна фігура суперника змушена одночасно захищати два об’єкти. Атакуючи обидва об’єкти, ви змушуєте її «розірватися».", "Якщо ферзь захищає і туру, і пункт мату — атакуйте туру!", "Навантажувати одну свою фігуру надмірними оборонними функціями.", "Коли фігура вважається перевантаженою?", ["Коли вона одночасно захищає два чи більше важливих об’єкти", "Коли вона стоїть у центрі", "Коли вона не може ходити"], 0, "Розміняйте тури на d8 (Rxd8#).", "Rxd8#", "Шукайте перевантажені фігури суперника — це прямий шлях до виграшу матеріалу."],
+    ["Заманювання", "6k1/5p1p/6p1/8/8/8/5PPP/4R1K1 w - - 0 1", "Заманювання — примус ворожої фігури (найчастіше короля) стати на невигідне поле, де вона потрапляє під вилку, зв’язку або мат.", "Жертва на ключовому полі часто заманює короля під відкритий шах.", "Жадібно брати фігури королем у центрі чи біля відкритих ліній.", "Чим заманювання відрізняється від відволікання?", ["Заманювання тягне фігуру на погане поле, а відволікання — відтягує з хорошого", "Нічим", "Заманювання буває лише в дебюті"], 0, "Активуйте туру на e8 з шахом (Re8+).", "Re8+", "Заманювання дозволяє власноруч розставити фігури суперника під тактичний удар."],
+    ["Жертви фігур", "r1bqk2r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", "Жертва — свідома віддача матеріалу заради отримання позиційної переваги, виграшу часу (темпу), руйнування прикриття короля або форсованого мату.", "Жертви поділяються на коректні (з точним розрахунком) та інтуїтивні (заради довгострокової ініціативи).", "Жертвувати фігури навмання без конкретних загроз.", "Що головне при оцінці жертви фігури?", ["Конкретний розрахунок загроз та активність решти фігур", "Бажання здивувати суперника", "Кількість пішаків"], 0, "Зробіть хід Ng5, атакуючи слабкий пункт f7.", "Ng5", "Справжня жертва завжди має конкретну мету: атаку, ініціативу або виграш матеріалу з відсотками."],
+    ["Типові матові конструкції", "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", "Знання типових матових схем (мат по останній горизонталі, спертий мат конем, лінійний мат двома турами, мат Анастісії, мат Бодена) дозволяє знаходити комбінації за секунди.", "Спертий мат ставить кінь, коли власні фігури блокують короля в куті.", "Забувати зробити «кватирку» (h3 або g3) для короля в мітельшпілі.", "Яка фігура ставить «спертий мат»?", ["Кінь", "Слон", "Тура"], 0, "Поставте мат по 8-й горизонталі (Ra8#).", "Ra8#", "Вивчайте типові матові конструкції — це словниковий запас кожного тактика."]
+  ]},
+  { modIdx: 2, topics: [
+    ["Принципи дебютної гри", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Три золоті правила дебюту: 1) Боротьба за центр (e4, d4, e5, d5); 2) Швидкий розвиток легких фігур (спочатку коні та слони); 3) Своєчасна рокіровка короля. Лише після цього вводимо в гру ферзя та з’єднуємо тури.", "Кожен хід у дебюті має розвивати нову фігуру.", "Ходити однією фігурою двічі в дебюті або виводити ферзя на 2–3 ході.", "Які фігури слід розвивати в першу чергу?", ["Коней і слонів", "Ферзя і тури", "Крайніх пішаків a і h"], 0, "Захопіть центр ходом 1. e4.", "e4", "Дебют — це мобілізація армії. Хто швидше розвинеться, той диктує умови."],
+    ["Контроль центру", "rnbqkbnr/pppp1ppp/8/4p3/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2", "Центральні поля e4, d4, e5, d5 є ключовими: фігура в центрі контролює вдвічі більше полів, ніж на краю дошки, і може швидко перекинутися на будь-який фланг.", "Класичний пішаковий центр (e4+d4) обмежує рухливість коней суперника.", "Віддавати центр супернику без контргри.", "Скільки полів утворюють малий центр шахівниці?", ["4 поля (e4, d4, e5, d5)", "16 полів", "2 поля"], 0, "Побийте центрального пішака exd4.", "exd4", "Володіння центром забезпечує перевагу в просторі та свободу маневру."],
+    ["Розвиток фігур", "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", "Швидкість розвитку вимірюється темпами. Не витрачайте ходи на непотрібні пішакові рухи на флангах (h3, a3 без потреби), поки не виведені легкі фігури.", "Кінь на f3 та слон на c4 — гармонійна зв’язка для атаки на центр і пункт f7.", "Блокувати власних слонів центральними пішаками (наприклад, d3 до виходу білопольного слона).", "Що таке втрата темпу в дебюті?", ["Зайвий хід уже розвиненою фігурою без вагомої причини", "Швидка рокіровка", "Розвиток коня в центр"], 0, "Зробіть коротку рокіровку (O-O).", "O-O", "Розвивайте фігури на активні позиції з першого разу."],
+    ["Безпека короля", "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 2 6", "Король у центрі при відкритих вертикалях e та d — головна мішень для атак. Рокіровка на перших 7–10 ходах захищає короля пішаками f2-g2-h2.", "Не рухайте пішаки перед рокірованим королем без крайньої потреби — це створює «дірки».", "Затримувати короля в центрі, захопившись поїданням флангових пішаків.", "До якого ходу зазвичай рекомендується зробити рокіровку?", ["До 7–10 ходу", "Після 25 ходу", "Тільки в ендшпілі"], 0, "Розвиньте коня на c3 (Nc3).", "Nc3", "Безпека короля — першочерговий пріоритет перед будь-якими фланговими атаками."],
+    ["Відкриті дебюти", "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "Відкриті дебюти починаються ходами 1. e4 e5. Характеризуються швидким відкриттям ліній, гострою тактичною боротьбою та атаками на пункт f7.", "До них належать Італійська партія, Іспанська партія, Шотландська партія та Королівський гамбіт.", "Пасивна гра в центрі, що дозволяє супернику захопити ініціативу.", "Якими ходами починаються всі відкриті дебюти?", ["1. e4 e5", "1. d4 d5", "1. c4 e5"], 0, "Виведіть коня на f3 (Nf3).", "Nf3", "Відкриті дебюти найкраще тренують тактичний зір і почуття ініціативи."],
+    ["Закриті дебюти", "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2", "Закриті дебюти виникають після 1. d4 d5 (або інших відповідей на 1. d4 без 1...e5). Боротьба носить більш стратегічний, маневровий характер із підривом центру ходом c4.", "Ферзевий гамбіт (1. d4 d5 2. c4) — класика закритих дебютів.", "Закривати свого білопольного слона ходом e3 до його виходу за пішаковий ланцюг.", "Який хід є візитівкою Ферзевого гамбіту після 1. d4 d5?", ["2. c4", "2. e4", "2. Qh5"], 0, "Запропонуйте ферзевий гамбіт ходом 2. c4.", "c4", "Закриті дебюти вчать глибокому позиційному розумінню та грі по всій дошці."],
+    ["Напіввідкриті дебюти", "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "Напіввідкриті дебюти виникають, коли на 1. e4 чорні відповідають будь-яким ходом, окрім 1...e5: Сицилійський (1...c5), Французький (1...e6), Каро-Канн (1...c6), Скандинавський (1...d5).", "Чорні одразу порушують симетрію, борючись за перемогу на контратаках.", "Дозволити білим безперешкодно збудувати потужний центр e4+d4.", "Який хід характеризує Сицилійський захист?", ["1... c5", "1... e6", "1... c6"], 0, "Зіграйте 2. Nf3 за білих.", "Nf3", "Напіввідкриті дебюти створюють асиметричні позиції з багатими планами для обох сторін."],
+    ["Гамбіти", "rnbqkbnr/pppp1ppp/8/4p3/4PP2/8/PPPP2PP/RNBQKBNR b KQkq - 0 2", "Гамбіт — дебютна жертва пішака (рідше фігури) заради випередження в розвитку, захоплення центру та відкриття ліній для атаки.", "Приклади: Королівський гамбіт (1. e4 e5 2. f4), Ферзевий гамбіт, Гамбіт Еванса.", "Триматися за виграного пішака ціною повної відсталості в розвитку.", "Що гравець отримує взамін за пожертвуваний гамбітний пішак?", ["Темпи розвитку та відкриті лінії для атаки", "Додатковий час на годиннику", "Право на дві рокіровки"], 0, "Розвиньте чорного коня на f6 (Nf6).", "Nf6", "У гамбітах час і активність важливіші за одного пішака."],
+    ["Італійська партія", "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3", "Італійська партія (1. e4 e5 2. Nf3 Nc6 3. Bc4) — один із найстаріших дебютів. Білі одразу націлюють слона на найслабше поле чорних — f7, захищене лише королем.", "Основні продовження чорних: 3...Bc5 (Тиха гра) та 3...Nf6 (Захист двох коней).", "Потрапити під тактичний удар у центрі після передчасного d4.", "Яке поле чорних атакує білий слон на c4?", ["f7", "c7", "h7"], 0, "Зіграйте 3... Bc5.", "Bc5", "Італійська партія ідеально підходить для вивчення класичної атаки та контролю центру."],
+    ["Іспанська партія", "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3", "Іспанська партія (1. e4 e5 2. Nf3 Nc6 3. Bb5) — головний дебют чемпіонів світу. Білі створюють довгостроковий тиск на коня c6, який захищає центрального пішака e5.", "Після 3...a6 4. Ba4 Nf6 5. O-O гра переходить у глибоке стратегічне маневрування.", "Одразу бити 4. Bxc6 без вигоди, допомагаючи чорним відкрити лінію d і слона.", "На яку фігуру тисне білий слон у ході 3. Bb5?", ["На коня c6", "На короля e8", "На туру a8"], 0, "Відженіть слона ходом 3... a6.", "a6", "Іспанська партія вчить тонкій боротьбі за центр і маневруванню фігур."],
+    ["Сицилійський захист", "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", "Сицилійський захист (1. e4 c5) — найпопулярніша і найгостріша відповідь на 1. e4. Чорні фланговим пішаком c5 контролюють поле d4 і створюють асиметричну пішакову структуру.", "Білі зазвичай атакують на королівському фланзі, а чорні — по напіввідкритій лінії c на ферзевому.", "Грати пасивно в Сицилійському захисті — білі швидко заматують.", "По якій вертикалі чорні зазвичай розвивають контргру в Сицилійському захисті?", ["По вертикалі c", "По вертикалі h", "По вертикалі a"], 0, "Зіграйте 2... d6 (варіант Найдорфа / Дракона).", "d6", "Сицилійський захист — вибір амбітних шахістів, які грають на перемогу чорними."],
+    ["Французький захист", "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "Французький захист (1. e4 e6 2. d4 d5) створює міцний пішаковий ланцюг у центрі. Чорні підривають базу білого центру ходом c5.", "Головна стратегічна проблема чорних — «французький» білопольний слон на c8, запертий пішаком e6.", "Забувати про підрив c5 і залишати слона c8 пасивним до кінця партії.", "Яка головна позиційна проблема чорних у Французькому захисті?", ["Обмежений білопольний слон на c8", "Слабкість поля f7", "Неможливість зробити рокіровку"], 0, "Захопіть центр ходом 2. d4.", "d4", "Французький захист — надійна контратакуюча система з чіткими пішаковими планами."],
+    ["Слов’янський захист", "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3", "Слов’янський захист (1. d4 d5 2. c4 c6) зміцнює центрального пішака d5 без перекриття дороги білопольному слону c8.", "Слон вільно виходить на f5 або g4 перед ходом e6.", "Поспішати з ходом e6 до виходу слона c8.", "Чому в Слов’янському захисті чорні грають 2...c6 замість 2...e6?", ["Щоб не закривати білопольного слона c8", "Щоб поставити мат у 3 ходи", "Щоб зробити довгу рокіровку"], 0, "Розвиньте коня на f3 (Nf3).", "Nf3", "Слов’янський захист поєднує надійність із вільним розвитком фігур."],
+    ["Королівський індійський захист", "rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3", "Гіпермодерністський дебют: чорні дозволяють білим зайняти центр пішаками, фіанкетують слона на g7, роблять рокіровку, а потім атакують центр ходами e5 або c5.", "Фіанкетто слона на g7 перетворює його на «дракона», що прострілює всю велику діагональ.", "Грати без підриву центру e5/c5 — білі просто задушать простором.", "Як називається виведення слона на g7 або b7?", ["Фіанкетто", "Рокіровка", "Цугцванг"], 0, "Зіграйте 3. Nc3 за білих.", "Nc3", "Королівський індійський захист — динамічний дебют із гострими атаками на різних флангах."],
+    ["Інші популярні дебюти", "rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "Окрім класики, популярні: Захист Каро-Канн (1. e4 c6 — надійний і солідний), Лондонська система (1. d4 та 2. Bf4 — універсальна схема за білих) та Англійський початок (1. c4).", "Лондонська система дозволяє уникнути форсованих дебютних пасток і грати за планом.", "Механічно повторювати ходи схеми, ігноруючи грубі помилки суперника.", "Який хід визначає Захист Каро-Канн після 1. e4?", ["1... c6", "1... g6", "1... d6"], 0, "Займіть центр ходом 2. d4.", "d4", "Оберіть 1–2 надійні дебюти за білих і чорних та вивчайте їхні типові плани."]
+  ]},
+  { modIdx: 3, topics: [
+    ["Позиційна гра", "r1bq1rk1/pp2ppbp/2np1np1/8/2PNP3/2N1BP2/PP2B1PP/R2Q1RK1 w - - 0 10", "Позиційна гра — мистецтво накопичення дрібних переваг: краща пішакова структура, активніші фігури, контроль ключових полів, перевага двох слонів.", "Покращуйте свою найгіршу фігуру — це універсальний рецепт у спокійних позиціях.", "Шукати тактичну комбінацію там, де для неї ще не створено передумов.", "Що робити, якщо в позиції немає прямих тактичних ударів?", ["Покращити позицію своєї найменш активної фігури", "Розміняти всі фігури", "Віддати пішака"], 0, "Зробіть хід ферзем на d2 (Qd2), з'єднуючи тури.", "Qd2", "Тактика виникає з позиційної переваги."],
+    ["Пішакова структура", "r1bq1rk1/pp3ppp/2n1pn2/2pp4/2PP4/2N1PN2/PP2BPPP/R1BQ1RK1 w - - 0 8", "Пішаки — скелет позиції, бо вони не ходять назад. Розрізняють ізольованого пішака (немає сусідніх пішаків), здвоєних пішаків (два на одній вертикалі) та прохідного пішака.", "Ізольований ферзевий пішак d4 дає активність у мітельшпілі, але стає слабкістю в ендшпілі.", "Бездумно псувати власну пішакову структуру заради незначних вигод.", "Чому пішакову структуру називають скелетом позиції?", ["Бо пішаки не можуть ходити назад і визначають плани на всю партію", "Бо пішаки найдорожчі", "Бо їх 16"], 0, "Зіграйте b3, готуючи розвиток слона.", "b3", "Оцінюйте кожен розмін через призму того, як він змінить пішакову структуру."],
+    ["Відкриті та напіввідкриті лінії", "2r2rk1/pp2ppbp/2np1np1/8/4P3/2N1BP2/PP2B1PP/2RR2K1 w - - 0 12", "Відкрита лінія — вертикаль без жодного пішака. Напіввідкрита — вертикаль без ваших пішаків, але з пішаком суперника. Це автобани для тур.", "Подвоєння тур на відкритій лінії створює нищівний тиск на 7-му чи 8-му горизонталь.", "Залишати тури пасивними по кутах дошки при наявності відкритих ліній.", "Для яких фігур відкриті вертикалі мають найбільше значення?", ["Для тур і ферзя", "Для коней", "Для королів"], 0, "Поставте туру на відкриту або напіввідкриту лінію (Nd5).", "Nd5", "Хто володіє відкритими лініями, той контролює вторгнення в табір суперника."],
+    ["Слабкі поля", "r2q1rk1/pp2ppbp/2np1np1/8/4P3/2N1BP2/PP2B1PP/R2Q1RK1 w - - 0 10", "Слабке поле («дірка») — клітинка, яку вже неможливо захистити жодним пішаком. Особливо небезпечні слабкі поля в центрі та біля короля.", "Слабкі поля виникають після необережного просування пішаків.", "Безповоротно просувати пішаки, залишаючи позаду незахищені комплекси полів.", "Яке поле вважається «діркою» в шахах?", ["Поле, яке вже не може бути захищене пішаками", "Поле a1", "Будь-яке темне поле"], 0, "Займіть центральний аванпост Nd5.", "Nd5", "Захоплюйте слабкі поля суперника фігурами й не створюйте дірок у власному таборі."],
+    ["Форпости", "r2q1rk1/pp2ppbp/2np1np1/3N4/4P3/4BP2/PP2B1PP/R2Q1RK1 b - - 1 10", "Форпост — захищене пішаком поле на території суперника (зазвичай на 5-й або 6-й горизонталі), з якого ворожі пішаки не можуть прогнати вашу фігуру.", "Ідеальна фігура для форпосту — кінь, оскільки він діє на 8 полів навколо себе.", "Дозволяти ворожому коню закріпитися на центральному форпості d5 або e5.", "Яка фігура найефективніше використовує форпост?", ["Кінь", "Король", "Пішак"], 0, "Розміняйте небезпечного коня Nxd5.", "Nxd5", "Кінь на захищеному форпості в центрі часто сильніший за туру."],
+    ["Планування", "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQ1RK1 w - - 0 7", "План — це послідовність узгоджених дій, заснована на оцінці позиції. Без плану шахіст робить випадкові ходи й програє.", "Алгоритм планування: оцініть слабкості суперника → визначте ціль атаки → підведіть туди резерви.", "Грати без ідеї або змінювати план на кожному ходу.", "На чому має базуватися вибір стратегічного плану?", ["На особливостях позиції та пішакової структури", "На випадковому виборі", "Тільки на бажанні атакувати короля"], 0, "Підготуйте розширення в центрі ходом b4.", "b4", "Навіть посередній план кращий, ніж гра взагалі без плану."],
+    ["Атака на короля", "r1bq1rk1/ppp2ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7", "Успішна атака на короля вимагає чисельної переваги фігур на ділянці атаки та відкриття ліній (вертикалей або діагоналей).", "Якщо центр закритий і стабільний, можна сміливо атакувати на фланзі.", "Починати флангову атаку, коли власний король застряг у центрі.", "Яка головна умова успішної атаки на короля?", ["Перевага у силах на фланзі атаки та безпека власного короля", "Наявність усіх 8 пішаків", "Атака лише одним ферзем"], 0, "Зробіть зв'язку слоном Bg5.", "Bg5", "Атакуйте всією армією, а не поодинокими фігурами."],
+    ["Захист і контратака", "r2q1rk1/ppp2ppp/2n2n2/2b1p1B1/2B1P3/2NP1N2/PPP2PPP/R2Q1RK1 b - - 2 7", "Захист не повинен бути пасивним. Найкращий спосіб відбити флангову атаку — завдати контрудару в центрі.", "Захищайтеся максимально економно, зберігаючи фігури для контратаки.", "Панікувати й ставити всі фігури на 1-шу горизонталь.", "Яка найкраща відповідь на передчасну флангову атаку суперника?", ["Контрудар у центрі", "Відступ усіх фігур назад", "Пропозиція нічиєї"], 0, "Розв'яжіть коня ходом Be7.", "Be7", "Активний захист і своєчасна контратака ламають найгрізніші штурми."],
+    ["Профілактика", "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7", "Профілактика (за Ароном Німцовичем) — попередження задумів суперника ще до того, як вони стануть небезпечними. Перед своїм ходом завжди питайте: «Чого хоче суперник?»", "Хід h3 або a3 часто є профілактикою проти неприємної зв’язки Bg4 або Bb4.", "Ігнорувати погрози суперника, думаючи лише про власний план.", "Яке головне запитання профілактичного мислення?", ["«Який план і загрози готує суперник?»", "«Скільки часу залишилося?»", "«Яку фігуру мені пожертвувати?»"], 0, "Зробіть профілактичний хід h3 проти зв'язки Bg4.", "h3", "Профілактика позбавляє суперника контргри і забезпечує повний контроль над партією."],
+    ["Обмін фігур", "r2q1rk1/ppp2ppp/2n1bn2/2b1p3/2B1P3/2NP1N2/PPP1BPPP/R1BQ1RK1 w - - 4 8", "Розміни — ключовий інструмент стратегії. Коли вигідний розмін: 1) коли у вас матеріальна перевага; 2) коли ви захищаєтесь від атаки; 3) коли міняєте свою пасивну фігуру на активну фігуру суперника.", "У тісних позиціях розміни полегшують захист.", "Міняти фігури, коли ви атакуєте або маєте перевагу в просторі.", "Коли розмін фігур особливо вигідний?", ["Коли у вас перевага в матеріалі або ви відбиваєте атаку", "Коли ви програєте за матеріалом", "Коли у суперника тісна позиція"], 0, "Зробіть хід Be3, пропонуючи розмін активного чорного слона.", "Be3", "Не міняйтеся автоматично — кожен розмін має працювати на ваш план."]
+  ]},
+  { modIdx: 4, topics: [
+    ["Король і пішаки", "8/8/4k3/8/4P3/4K3/8/8 w - - 0 1", "Пішаковий ендшпіль — фундамент усіх закінчень, адже будь-який ендшпіль може перейти в пішаковий. Тут король стає потужною бойовою фігурою, яка має йти попереду свого пішака.", "Якщо король йде попереду пішака на 6-ту горизонталь, перемога гарантована.", "Штовхати пішака вперед, залишаючи короля позаду.", "Яку роль відіграє король у пішаковому ендшпілі?", ["Активної атакуючої фігури, що веде пішака", "Пасивного спостерігача в куті", "Він не має права переходити центр"], 0, "Введіть короля в гру попереду пішака (Ke4).", "Ke4", "В ендшпілі король — сила, що дорівнює приблизно 4 пішакам."],
+    ["Опозиція", "8/8/4k3/8/4K3/8/8/8 w - - 0 1", "Опозиція — протистояння королів на одній лінії через одне поле (ближня опозиція) або 3–5 полів (дальня). Виграє опозицію той, хто зробив хід і змусив короля суперника відступити.", "Опозиція дозволяє обійти ворожого короля з флангу та захопити ключові поля.", "Віддавати опозицію в критичний момент прориву.", "Хто володіє опозицією в шахах?", ["Той, хто щойно став навпроти короля суперника через 1 поле (тепер хід суперника)", "Той, чий хід зараз", "Білі"], 0, "Займіть опозицію ходом Kd4.", "Kd4", "Опозиція — головний важіль боротьби королів в ендшпілі."],
+    ["Правило квадрата", "8/8/8/p7/8/8/8/4K3 w - - 0 1", "Правило квадрата дозволяє миттєво визначити, чи наздожене король прохідного пішака без розрахунку ходів: уявно побудуйте квадрат від пішака до поля перетворення. Якщо король при своєму ході потрапляє в квадрат — він наздожене пішака.", "Враховуйте, що зі стартової позиції пішак може стрибнути на 2 поля.", "Витрачати дорогоцінні секунди в цейтноті на підрахунок клітинок замість правила квадрата.", "Як визначити, чи наздожене король самотнього пішака?", ["Перевірити, чи може король увійти в уявний квадрат пішака", "Порахувати кількість тур", "Король завжди повільніший"], 0, "Увійдіть у квадрат пішака ходом Kd2.", "Kd2", "Правило квадрата економить час і запобігає грубим прорахункам."],
+    ["Ключові поля", "8/8/8/4k3/8/4P3/4K3/8 w - - 0 1", "Ключові поля — клітинки, зайняття яких вашим королем гарантує проведення пішака у ферзі незалежно від черги ходу. Для пішака на 2–4 горизонталях ключові поля лежать через одну горизонталь перед ним.", "Для пішака e3 ключовими є поля d5, e5, f5.", "Рухати пішака, не захопивши попередньо ключові поля королем.", "Де розташовані ключові поля для пішака на 4-й горизонталі?", ["На 6-й горизонталі (через одне поле попереду)", "На 1-й горизонталі", "Позаду пішака"], 0, "Ведить короля вперед ходом Kd3.", "Kd3", "Спочатку король захоплює ключові поля, потім пішак іде у ферзі."],
+    ["Ферзеві закінчення", "8/3P1k2/8/8/8/8/8/4K2q w - - 0 1", "Ферзеві ендшпілі найскладніші через величезну кількість шахів. Головні фактори: централізація ферзя та безпека власного короля від вічного шаху.", "Прохідний пішак у ферзевому ендшпілі має велику силу, якщо король захищений від шахів.", "Тримати ферзя пасивним для захисту пішака замість активного переслідування ворожого короля.", "Що найважливіше у ферзевому ендшпілі?", ["Активність ферзя та укриття короля від серії шахів", "Кількість слонів", "Рокіровка"], 0, "Централізуйте короля ходом Kf2.", "Kf2", "У ферзевих закінченнях ініціатива та вічний шах вирішують усе."],
+    ["Турові закінчення", "8/8/8/8/8/4k3/4P3/R3K3 w - - 0 1", "Турові закінчення зустрічаються найчастіше. Золоте правило Тарраша: «Тура має стояти ПОЗАДУ прохідного пішака — як свого, так і чужого».", "Активність тури в туровому ендшпілі важливіша за одного пішака.", "Ставити туру перед своїм прохідним пішаком — вона сама собі перекриває дорогу.", "Де має розташовуватися тура відносно прохідного пішака за правилом Тарраша?", ["Позаду прохідного пішака", "Попереду прохідного пішака", "На протилежному фланзі"], 0, "Поставте туру позаду пішака (Re1+).", "Re1+", "Активна тура та відрізаний ворожий король — ключ до перемоги в турових закінченнях."],
+    ["Позиція Філідора", "4k3/8/4P3/4K3/8/8/r7/5R2 b - - 0 1", "Позиція Філідора — базовий метод захисту в туровому ендшпілі (тура + пішак проти тури). Захисник тримає свою туру на 3-й (або 6-й) горизонталі, не пускаючи ворожого короля вперед, а коли пішак просувається — спускається на тил і дає шахи ззаду.", "Це гарантована нічия, якщо знати точний алгоритм.", "Відводити туру в тил занадто рано, до того як пішак дійшов до 6-ї горизонталі.", "На якій горизонталі захисник тримає туру в позиції Філідора до руху пішака?", ["На 3-й (6-й для чорних) горизонталі, відрізаючи короля", "На 1-й горизонталі", "На 8-й горизонталі"], 0, "Тримайте 6-ту горизонталь турою: Ra6.", "Ra6", "Знання позиції Філідора рятує половину очка в безлічі партій."],
+    ["Позиція Луцени", "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1", "Позиція Луцени — класичний метод виграшу в туровому ендшпілі, коли пішак дійшов до 7-ї горизонталі, а король стоїть перед ним. Перемога досягається прийомом «наведення мосту»: тура виходить на 4-ту горизонталь, щоб прикрити короля від шахів ззаду.", "Виведіть туру на 4-ту горизонталь, випустіть короля і прикрийтеся турою.", "Безцільно ходити королем туди-сюди під шахами ворожої тури.", "Як називається головний тактичний прийом виграшу в позиції Луцени?", ["Наведення мосту (побудова мосту турою)", "Вічний шах", "Спертий мат"], 0, "Почніть побудову мосту ходом Rc4.", "Rc4", "Філідор і Луцена — два стовпи теорії турових ендшпілів."],
+    ["Слон проти коня", "8/pp3ppp/8/8/8/8/PP3PPP/2B1K1n1 w - - 0 1", "Слон сильніший за коня у відкритих позиціях із пішаками на обох флангах, оскільки може діяти одночасно в двох напрямках. Кінь сильніший у закритих позиціях, коли всі пішаки на одному фланзі.", "Два слони мають величезну перевагу у відкритому ендшпілі.", "Ставити власні пішаки на поля кольору свого слона — це перетворює його на «поганого» слона.", "У якій позиції слон сильніший за коня?", ["У відкритій позиції з пішаками на обох флангах", "У повністю закритій позиції", "Коли на дошці немає пішаків"], 0, "Активуйте слона в центр (Be3).", "Be3", "Обирайте, кого залишити на дошці — слона чи коня — залежно від відкритості позиції."],
+    ["Різнокольорові слони", "8/pp3ppp/2b5/8/8/2B5/PP3PPP/4K3 w - - 0 1", "Якщо у білих білопольний слон, а у чорних чорнопольний — це ендшпіль із різнокольоровими слонами. Він має величезну нічийну тенденцію: навіть зайві 1–2 пішаки часто не дають перемоги, бо захисник блокує їх по полях кольору свого слона.", "Натомість у мітельшпілі при ферзях різнокольорові слони посилюють атаку!", "Сподіватися на легку перемогу з зайвим пішаком у чистому ендшпілі різнокольорових слонів.", "Яка головна особливість чистого ендшпілю з різнокольоровими слонами?", ["Висока ймовірність нічиєї навіть при перевазі в 1–2 пішаки", "Автоматична перемога білих", "Слони можуть бити один одного"], 0, "Централізуйте короля ходом Ke2.", "Ke2", "Різнокольорові слони — порятунок для сторони, що захищається в ендшпілі."],
+    ["Теоретично виграні та нічийні позиції", "8/7P/8/8/8/8/1k6/1B2K3 w - - 0 1", "Класичний виняток: крайній пішак (a або h) + «неправильний» слон (який не контролює поле перетворення пішака) = нічия, якщо король захисника встигає зайняти кут.", "Знання теоретичних позицій економить сили: ви знаєте, чи варто грати на перемогу, чи форсувати нічию.", "Не знати правило крайнього пішака й слона.", "Коли позиція з королем, слоном і крайнім пішаком є нічийною?", ["Коли слон не контролює колір поля перетворення, а король суперника в куті", "Завжди", "Ніколи"], 0, "Підведіть короля ходом Kf2.", "Kf2", "Теорія ендшпілю — це точна наука, де знання позицій замінює довгий розрахунок."],
+    ["Типові матові закінчення", "4k3/8/8/8/8/8/8/R3K2R w - - 0 1", "Базові матування самотнього короля: 1) Ферзь і король (відтіснення короля на край, обережно без пату); 2) Дві тури («лінійний мат»); 3) Одна тура і король (відтіснення на край за допомогою опозиції).", "Матування турою вимагає координації короля й тури, щоб забирати горизонталь за горизонталлю.", "Забувати залишати 2 вільні клітинки королю суперника при матуванні ферзем.", "Скільки ходів дає правило 50 ходів на виконання мату турою проти самотнього короля?", ["50 ходів (реально мат ставиться за 12–16 ходів)", "10 ходів", "5 ходів"], 0, "Почніть лінійний мат ходом Ra7.", "Ra7", "Кожен шахіст зобов’язаний ставити мат ферзем і турою автоматично навіть при 5 секундах на годиннику."]
+  ]},
+  { modIdx: 4, topics: [
+    ["Рапід", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Рапід (швидкі шахи) — формат, де кожному гравцю дається більше 10, але менше 60 хвилин на всю партію (найпопулярніші контролі: 10+0, 10+5, 15+10). Ідеальний баланс між глибиною роздумів і динамікою.", "У рапіді вже можна будувати повноцінні стратегічні плани, але не варто задумуватися над одним ходом на 5 хвилин.", "Витрачати половину часу в дебюті, потрапляючи у глибокий цейтнот в ендшпілі.", "Який діапазон часу відповідає рапіду за правилами FIDE?", ["Від 10 до 60 хвилин на партію", "До 3 хвилин", "Понад 2 години"], 0, "Зробіть перший хід 1. d4.", "d4", "Рапід — найкращий формат для тренування та вдосконалення шахової майстерності."],
+    ["Бліц", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Бліц — швидка гра з контролем від 3 до 10 хвилин на партію (найчастіше 3+0, 3+2, 5+0, 5+3). Тут вирішальну роль відіграють інтуїція, знання типових схем і швидка реакція.", "У бліці важливо робити прості, надійні ходи, які змушують суперника витрачати час.", "Намагатися розрахувати варіанти на 8 ходів углиб при 3 хвилинах на всю гру.", "Які контролі часу належать до бліцу?", ["3+0, 3+2, 5+0, 5+3", "1+0", "90+30"], 0, "Зіграйте 1. e4.", "e4", "Бліц тренує швидкість прийняття рішень і тактичну пильність."],
+    ["Буліт", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Буліт (куля) — надшвидкі шахи з контролем менше 3 хвилин на партію (наприклад, 1+0 або 2+1). Головне тут — премуви (попередні ходи), безпека короля та не втратити час.", "Будуйте міцні, безпрограшні конструкції («їжак», Лондонська система), щоб не отримувати випадкові мати.", "Зловживати булітом новачкам — це заважає вчитися глибокому розрахунку.", "Який контроль часу є класичним прикладом буліту?", ["1+0 (1 хвилина без додавання)", "10+0", "15+10"], 0, "Зіграйте 1. Nf3.", "Nf3", "Буліт — це адреналін і перевірка автоматизму ваших навичок."],
+    ["Класичні шахи", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Класичні шахи — турнірний формат із контролем від 60–90 хвилин на партію з додаванням 30 секунд на кожен хід. Саме в класиці народжуються шахові шедеври та рахується головний рейтинг FIDE.", "Обов’язковий запис ходів на бланку допомагає дисциплінувати мислення.", "Грати в класику в темпі бліцу, не використовуючи наданий час на розрахунок.", "Яка обов’язкова вимога діє в турнірах із класичних шахів?", ["Ведення запису партії (нотації)", "Гра без годинника", "Дозвіл на підказки"], 0, "Зіграйте 1. c4.", "c4", "Справжнє зростання сили гри відбувається саме в довгих класичних партіях."],
+    ["Контроль часу", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Контроль часу записується у форматі X+Y, де X — початковий час у хвилинах, а Y — додавання (інкремент) у секундах за кожен зроблений хід.", "Розподіляйте час рівномірно: 20% на дебют, 50% на мітельшпіль, 30% на ендшпіль.", "Програвати виграні позиції через падіння прапорця на годиннику.", "Що означає запис контролю часу «5+3»?", ["5 хвилин на партію + 3 секунди за кожен хід", "5 годин і 3 хвилини", "5 ходів за 3 секунди"], 0, "Зробіть хід 1. e4.", "e4", "Шаховий годинник — така ж важлива фігура, як і ферзь."],
+    ["Інкремент", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Інкремент (додавання Фішера) — система, при якій після кожного ходу гравцю додається фіксована кількість секунд (наприклад, +2 або +10 сек). Це захищає від безглуздого «рубання прапорця» у виграних ендшпілях.", "З інкрементом навіть при 5 секундах на годиннику можна поставити мат турою чи ферзем.", "Ігнорувати інкремент і робити поспішні зівки, коли в запасі є +10 секунд на хід.", "Хто винайшов шаховий годинник із додаванням часу (інкрементом)?", ["Боббі Фішер", "Гаррі Каспаров", "Вільгельм Стейніц"], 0, "Зіграйте 1. d4.", "d4", "Інкремент робить шахи справедливішими й зменшує вплив випадкових цейтнотів."],
+    ["Швейцарська система", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Швейцарська система — турнірний формат для великої кількості учасників (наприклад, 50–200 гравців) за обмежену кількість турів (7–11). У кожному турі зустрічаються гравці з однаковою або близькою кількістю очок.", "Ніхто не вибуває після поразки; переможці грають із переможцями.", "Вважати, що після однієї поразки на старті турнір завершено.", "За яким принципом формуються пари у Швейцарській системі?", ["Гравці з однаковою кількістю очок грають один проти одного", "Випадковим жеребом у кожному турі", "На вибування після першої поразки"], 0, "Зробіть хід 1. e4.", "e4", "Швейцарська система — найпопулярніший формат масових шахових турнірів."],
+    ["Колові турніри", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Коловий турнір (Round-Robin) — система, де кожен учасник грає з кожним іншим учасником 1 або 2 рази (білими та чорними). Використовується в елітних супертурнірах на 8–14 гравців.", "Забезпечує максимально об’єктивний спортивний результат.", "Недолік — неможливо провести для 100 учасників через велику кількість турів.", "Скільки партій зіграє кожен учасник в одноколовому турнірі на 10 гравців?", ["9 партій", "10 партій", "18 партій"], 0, "Зіграйте 1. d4.", "d4", "Колова система — еталон спортивної справедливості в елітних шахах."],
+    ["Рейтинги Elo", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Система рейтингів Арпада Ело оцінює відносну силу гравців. За перемогу над сильнішим суперником ви отримуєте більше балів (+12..+16), за перемогу над слабшим — менше (+2..+5). Початковий рейтинг FIDE стартує з 1400.", "Онлайн-рейтинги (Chess.com, Lichess) зазвичай на 200–400 пунктів вищі за офіційний рейтинг FIDE.", "Зациклюватися на цифрах рейтингу замість якості власної гри.", "Від чого залежить кількість балів Elo, які ви отримуєте за перемогу?", ["Від різниці рейтингів між вами та суперником", "Від кількості з’їдених пішаків", "Завжди нараховується +10 балів"], 0, "Зіграйте 1. e4.", "e4", "Рейтинг — це індикатор вашого поточного рівня, а не самоціль."],
+    ["Титули CM, FM, IM, GM", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Міжнародна шахова федерація (FIDE) присвоює довічні звання: CM (Кандидат у майстри — від 2200 Elo), FM (Майстер FIDE — від 2300 Elo), IM (Міжнародний майстер — 2400 Elo + 3 норми), GM (Гросмейстер — 2500 Elo + 3 норми).", "Звання GM — найвищий шаховий титул, яким володіють близько 2000 людей у світі.", "Плутати звання майстра FIDE та гросмейстера.", "Який мінімальний рейтинг FIDE потрібен для отримання титулу Гросмейстера (GM)?", ["2500 Elo (та 3 гросмейстерські норми)", "2000 Elo", "2200 Elo"], 0, "Зіграйте 1. d4.", "d4", "Кожен гросмейстер колись вивчав, як ходить кінь."],
+    ["Турнірні правила", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Ключове правило живих турнірів: «Торкнувся — ходи!» Якщо ви навмисно торкнулися своєї фігури, ви зобов’язані нею походити (якщо є легальний хід). Якщо торкнулися фігури суперника — зобов’язані її побити. Щоб поправити фігуру, заздалегідь скажіть «Поправляю» (J’adoube).", "Натискати кнопку годинника потрібно тією самою рукою, якою ви зробили хід.", "Забувати попередити «Поправляю» перед тим, як вирівняти фігуру на клітинці.", "Що потрібно сказати перед тим, як поправити нерівно поставлену фігуру в турнірі?", ["«Поправляю» (або «J’adoube»)", "«Шах»", "«Здаюся»"], 0, "Зіграйте 1. e4.", "e4", "Дотримання етикету й правил FIDE — ознака справжньої шахової культури."]
+  ]},
+  { modIdx: 5, topics: [
+    ["Розрахунок варіантів", "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7", "Розрахунок варіантів — здатність уявляти позицію на 3–5 ходів уперед без пересування фігур. Спочатку завжди рахуйте форсовані ходи: шахи, взяття, прямі напади.", "Правило CCT: Checks (шахи), Captures (взяття), Threats (загрози).", "Рахувати випадкові тихі ходи, пропустивши шах на першому ж ході.", "У якому порядку слід перевіряти ходи під час розрахунку варіантів?", ["Шахи → Взяття → Прямі загрози", "Тихі ходи пішаками → Відступи королем", "У алфавітному порядку"], 0, "Зробіть активний хід Bg5.", "Bg5", "Системний розрахунок за принципом «Шахи-Взяття-Загрози» усуває 80% тактичних помилок."],
+    ["Кандидатні ходи", "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7", "Методика Олександра Котова: перед початком розрахунку виберіть 2–3 найкращі «кандидатні ходи» і проаналізуйте кожен по черзі, не перестрибуючи з одного варіанту на інший.", "Це запобігає «синдрому напівходу», коли шахіст дивиться 10 ходів поверхово і робить 11-й без перевірки.", "Зробити хід, який ви взагалі не перевіряли наприкінці роздумів.", "Що таке кандидатні ходи?", ["2–3 найбільш перспективні ходи, відібрані для глибокого розрахунку", "Будь-які легальні ходи", "Ходи лише ферзем"], 0, "Зіграйте Nd5.", "Nd5", "Дисципліна мислення важлива так само, як і глибина розрахунку."],
+    ["Аналіз власних партій", "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7", "Найшвидший спосіб прогресу: спочатку проаналізуйте зіграну партію самостійно без рушія, знайдіть критичні моменти, а потім перевірте свої висновки за допомогою Stockfish.", "Особливу увагу приділяйте програним партіям — саме вони показують ваші слабкі місця.", "Одразу вмикати підказки рушія, не намагаючись зрозуміти причину помилки.", "Як правильно аналізувати зіграну партію?", ["Спочатку самостійно знайти помилки, а потім перевірити зі Stockfish", "Просто подивитися результат і закрити", "Аналізувати лише виграні партії"], 0, "Зіграйте a3.", "a3", "Одна глибоко проаналізована партія корисніша за десять зіграних без аналізу."],
+    ["Типові помилки", "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7", "Найпоширеніші помилки: 1) «Тунельний зір» (бачу лише свою атаку, не бачу погроз суперника); 2) Незахищені фігури; 3) Поспіх у виграній позиції.", "Перед натисканням на фігуру зробіть паузу на 2 секунди («Blunder check»).", "Вважати партію виграною, коли у вас зайвий ферзь, і втрачати пильність.", "Що таке «Blunder check» перед виконанням ходу?", ["Швидка перевірка: чи не підставляю я фігуру і чи не отримую мат у 1 хід", "Перевірка батареї телефону", "Оцінка дебюту"], 0, "Зіграйте Re1.", "Re1", "Контроль емоцій та перевірка безпеки перед кожним ходом рятують сотні пунктів рейтингу."],
+    ["Психологія шахів", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Тильт — емоційний зрив після прикрої поразки, коли ви починаєте грати поспішно й агресивно. Після двох поразок поспіль обов’язково зробіть перерву.", "У складній позиції зберігайте спокій: суперник теж може помилитися.", "Грати 15 партій поспіль у стані роздратування.", "Що потрібно зробити, якщо ви відчуваєте емоційний «тильт»?", ["Зробити перерву й відпочити від шахів", "Зіграти ще 10 партій у буліт", "Почати жертвувати всі фігури"], 0, "Зробіть спокійний хід 1. d4.", "d4", "Холодна голова в критичній позиції перемагає гарячу тактику."],
+    ["Використання шахових рушіїв", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Сучасні рушії (Stockfish) оцінюють позицію в сантипішках (1.00 = перевага в 1 пішака). Використовуйте рушій для пошуку тактичних спростувань і перевірки дебютних варіантів, але завжди питайте «Чому цей хід найкращий?».", "Оцінка +0.30 означає приблизну рівність із мікроплюсом білих; +2.00 — вирішальну перевагу.", "Сліпо запам’ятовувати першу лінію рушія без розуміння ідеї.", "Що означає оцінка рушія «-1.50»?", ["Перевага чорних приблизно в півтора пішака", "Перевага білих у півтора пішака", "Нічия"], 0, "Зіграйте 1. e4.", "e4", "Stockfish — ваш персональний гросмейстер-тренер, якщо ставити йому правильні запитання."],
+    ["Підготовка до турнірів", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "Перед турніром повторіть свої основні дебютні схеми, розв’яжіть 15–20 тактичних задач для розминки мозку, виспіться та підготуйте воду.", "У день турніру не намагайтеся вивчити абсолютно новий дебют за 30 хвилин до туру.", "Виснажувати себе нічними бліц-марафонами напередодні змагань.", "Що найкраще зробити за 30 хвилин до початку турнірної партії?", ["Розв’язати кілька легких тактичних задач для розминки", "Вивчати новий складний дебют", "Грати в буліт без зупинки"], 0, "Зіграйте 1. c4.", "c4", "Системна підготовка, режим сну та впевненість у своїх силах — запорука успіху на турнірі."]
+  ]}
+];
+
+// Merge extra modules into CURRICULUM (Modules 2..7 -> indices 1..6)
+CURRICULUM.push(
+  { title: "Розділ 3. Дебюти", topics: [] },
+  { title: "Розділ 4. Стратегія та мітельшпіль", topics: [] },
+  { title: "Розділ 5. Ендшпілі", topics: [] },
+  { title: "Розділ 6. Шахові змагання", topics: [] },
+  { title: "Розділ 7. Професійна майстерність", topics: [] }
+);
+
+EXTRA_MODULES_DATA.forEach(group => {
+  const mIdx = group.modIdx;
+  group.topics.forEach((t, idx) => {
+    const id = `${mIdx + 1}-${CURRICULUM[mIdx].topics.length + 1}`;
+    CURRICULUM[mIdx].topics.push({
+      id,
+      name: t[0],
+      fen: t[1],
+      theory: t[2],
+      practical: t[3],
+      mistakes: t[4],
+      question: t[5],
+      options: t[6],
+      correctIdx: t[7],
+      exerciseTask: t[8],
+      expectedMove: t[9],
+      summary: t[10]
+    });
+  });
+});
+
+let currentLessonId = "1-1";
+let lessonChess = null;
+let lessonSelectedSq = null;
+
+function initAcademy() {
+  const listEl = document.getElementById('curriculum-list');
+  listEl.innerHTML = '';
+
+  CURRICULUM.forEach((mod, mIdx) => {
+    const modDiv = document.createElement('div');
+    modDiv.className = `module-group ${mIdx === 0 ? 'open' : ''}`;
+    modDiv.innerHTML = `
+      <div class="module-header" onclick="this.parentElement.classList.toggle('open')">
+        <span>${mod.title}</span>
+        <span style="font-size:0.75rem;color:var(--text-secondary);">${mod.topics.length} ур.</span>
+      </div>
+      <div class="lesson-items">
+        ${mod.topics.map(t => `
+          <div class="lesson-item ${t.id === currentLessonId ? 'active' : ''}" id="nav-lesson-${t.id}" onclick="openLesson('${t.id}')">
+            <span>${t.name}</span>
+            <span class="lesson-done-check">${appState.completedLessons.includes(t.id) ? '✓' : ''}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    listEl.appendChild(modDiv);
+  });
+
+  updateAcademyProgressBadge();
+  openLesson(currentLessonId);
+}
+
+function updateAcademyProgressBadge() {
+  const total = CURRICULUM.reduce((acc, m) => acc + m.topics.length, 0);
+  const done = appState.completedLessons.length;
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('academy-progress-badge').textContent = `${pct}% (${done}/${total})`;
+}
+
+function openLesson(id) {
+  currentLessonId = id;
+  document.querySelectorAll('.lesson-item').forEach(el => el.classList.remove('active'));
+  const navEl = document.getElementById(`nav-lesson-${id}`);
+  if (navEl) {
+    navEl.classList.add('active');
+    navEl.closest('.module-group').classList.add('open');
+  }
+
+  let lesson = null;
+  let modTitle = '';
+  for (const m of CURRICULUM) {
+    const found = m.topics.find(t => t.id === id);
+    if (found) { lesson = found; modTitle = m.title; break; }
+  }
+  if (!lesson) return;
+
+  lessonChess = new Chess(lesson.fen);
+  lessonSelectedSq = null;
+
+  const isDone = appState.completedLessons.includes(lesson.id);
+  const viewer = document.getElementById('lesson-viewer');
+  viewer.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div style="font-size:0.8rem;color:var(--accent-lime);font-weight:700;">${modTitle}</div>
+        <h2 style="font-size:1.35rem;margin-top:2px;">${lesson.name}</h2>
+      </div>
+      <button class="btn ${isDone ? '' : 'btn-primary'} btn-sm" onclick="markLessonComplete('${lesson.id}')">
+        ${isDone ? '✓ Урок пройдено' : 'Позначити як пройдений'}
+      </button>
+    </div>
+
+    <div class="lesson-section-block">
+      <h4>1. Теоретичне пояснення</h4>
+      <p style="color:var(--text-secondary);font-size:0.94rem;">${lesson.theory}</p>
+    </div>
+
+    <div class="lesson-section-block">
+      <h4>2. Інтерактивна демонстрація та вправа на шахівниці</h4>
+      <p style="font-size:0.9rem;color:var(--accent-lime);font-weight:600;margin-bottom:8px;">Завдання: ${lesson.exerciseTask}</p>
+      <div class="mini-board-wrap">
+        <div class="board-container">
+          <div class="chessboard" id="lesson-board"></div>
+        </div>
+      </div>
+      <div id="lesson-ex-status" style="text-align:center;font-size:0.88rem;font-weight:600;margin-top:8px;"></div>
+    </div>
+
+    <div class="form-grid">
+      <div class="lesson-section-block">
+        <h4>3. Практичне застосування</h4>
+        <p style="color:var(--text-secondary);font-size:0.9rem;">${lesson.practical}</p>
+      </div>
+      <div class="lesson-section-block">
+        <h4>4. Типові помилки</h4>
+        <p style="color:var(--text-secondary);font-size:0.9rem;">${lesson.mistakes}</p>
+      </div>
+    </div>
+
+    <div class="lesson-section-block">
+      <h4>5. Контрольне запитання</h4>
+      <p style="font-weight:600;margin-bottom:6px;">${lesson.question}</p>
+      <div id="lesson-quiz-options">
+        ${lesson.options.map((opt, idx) => `
+          <button class="quiz-option" onclick="checkLessonQuiz(this, ${idx}, ${lesson.correctIdx}, '${lesson.id}')">${opt}</button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="lesson-section-block" style="border-color: rgba(163,230,53,0.35);">
+      <h4>6. Підсумок уроку</h4>
+      <p style="font-size:0.92rem;">${lesson.summary}</p>
+    </div>
+  `;
+
+  renderBoard('lesson-board', lessonChess, false, (sq) => handleLessonBoardClick(sq, lesson));
+}
+
+function handleLessonBoardClick(sq, lesson) {
+  const statusEl = document.getElementById('lesson-ex-status');
+  if (lesson.targetSquare) {
+    if (sq === lesson.targetSquare) {
+      statusEl.innerHTML = `<span style="color:var(--accent-emerald);">✓ Чудово! Поле ${sq} знайдено правильно!</span>`;
+      markLessonComplete(lesson.id, true);
+    } else {
+      statusEl.innerHTML = `<span style="color:var(--danger);">Це поле ${sq}. Спробуйте знайти ${lesson.targetSquare}.</span>`;
+    }
+    return;
+  }
+
+  if (!lessonSelectedSq) {
+    const p = lessonChess.get(sq);
+    if (p && p.color === lessonChess.turn()) {
+      lessonSelectedSq = sq;
+      statusEl.textContent = `Обрано ${sq}. Натисніть цільове поле.`;
+    }
+    return;
+  }
+
+  const move = lessonChess.move({ from: lessonSelectedSq, to: sq, promotion: 'q' });
+  lessonSelectedSq = null;
+  if (!move) {
+    statusEl.textContent = 'Нелегальний хід. Спробуйте ще раз.';
+    return;
+  }
+
+  renderBoard('lesson-board', lessonChess, false, (s) => handleLessonBoardClick(s, lesson));
+  if (lesson.expectedMove && move.san === lesson.expectedMove) {
+    statusEl.innerHTML = `<span style="color:var(--accent-emerald);">✓ Блискуче! Виконанo правильний хід ${move.san}!</span>`;
+    markLessonComplete(lesson.id, true);
+  } else {
+    statusEl.innerHTML = `<span style="color:var(--warning);">Зроблено хід ${move.san}, але в завданні очікується ${lesson.expectedMove}.</span>`;
+    setTimeout(() => {
+      lessonChess = new Chess(lesson.fen);
+      renderBoard('lesson-board', lessonChess, false, (s) => handleLessonBoardClick(s, lesson));
+    }, 1100);
+  }
+}
+
+function checkLessonQuiz(btn, selectedIdx, correctIdx, lessonId) {
+  const buttons = btn.parentElement.querySelectorAll('.quiz-option');
+  buttons.forEach(b => b.disabled = true);
+  if (selectedIdx === correctIdx) {
+    btn.classList.add('correct');
+    showToast('Правильна відповідь!');
+    markLessonComplete(lessonId, true);
+  } else {
+    btn.classList.add('wrong');
+    buttons[correctIdx].classList.add('correct');
+    showToast('Не зовсім так. Перегляньте правильний варіант.');
+  }
+}
+
+function markLessonComplete(id, silent = false) {
+  if (!appState.completedLessons.includes(id)) {
+    appState.completedLessons.push(id);
+    saveState();
+    initAcademy();
+    if (!silent) showToast('Урок зараховано до вашого прогресу!');
+  }
+}
+
+// ==================== TACTICAL PUZZLES ====================
+const PUZZLES = [
+  { id: "p1", cat: "mate1", diff: "easy", rating: 850, title: "Мат по 8-й горизонталі", theme: "Мат в 1 хід",
+    fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", solution: ["Rd8#"],
+    hint: "Король чорних заблокований власними пішаками f7, g7, h7." },
+  { id: "p2", cat: "mate1", diff: "easy", rating: 900, title: "Удар по пункту f7", theme: "Мат в 1 хід",
+    fen: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", solution: ["Qxf7#"],
+    hint: "Класичний дитячий мат ферзем за підтримки слона на c4." },
+  { id: "p3", cat: "fork", diff: "easy", rating: 1050, title: "Королівська вилка конем", theme: "Тактична вилка",
+    fen: "4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 1", solution: ["Nxd5"],
+    hint: "Кінь атакує ферзя або створює подвійний удар." },
+  { id: "p4", cat: "fork", diff: "medium", rating: 1250, title: "Сімейна вилка на c7", theme: "Тактична вилка",
+    fen: "r3k3/pp1q1ppp/8/1N6/8/8/PP3PPP/4K3 w - - 0 1", solution: ["Nc7+"],
+    hint: "Знайдіть поле для коня, з якого він оголосить шах і нападе на туру та ферзя." },
+  { id: "p5", cat: "pin", diff: "medium", rating: 1300, title: "Використання зв'язки", theme: "Зв’язка",
+    fen: "3rk3/8/8/8/4B3/8/8/4K3 w - - 0 1", solution: ["Bc6+"],
+    hint: "Використайте діагональ a4–e8." },
+  { id: "p6", cat: "mate2", diff: "medium", rating: 1450, title: "Мат у 2 ходи турою і ферзем", theme: "Мат у 2 ходи",
+    fen: "5rk1/5ppp/8/8/8/8/1Q3PPP/4R1K1 w - - 0 1", solution: ["Re8", "Rxe8", "Qxg7#"],
+    hint: "Відволічіть туру f8 або створіть подвійний тиск на пункт g7." },
+  { id: "p7", cat: "double", diff: "medium", rating: 1400, title: "Подвійний удар ферзем", theme: "Подвійні удари",
+    fen: "r3k2r/ppp2ppp/8/8/8/8/PPP2PPP/3Q1RK1 w kq - 0 1", solution: ["Re1+"],
+    hint: "Захопіть відкриту вертикаль e з шахом королю в центрі." },
+  { id: "p8", cat: "material", diff: "hard", rating: 1750, title: "Перевантаження захисника", theme: "Виграш матеріалу",
+    fen: "3r2k1/5ppp/8/3q4/8/8/5PPP/3RR1K1 w - - 0 1", solution: ["Rxd5", "Rxd5", "Re8#"],
+    hint: "Ферзь d5 і тура d8 перевантажені захистом останньої горизонталі." },
+  { id: "p9", cat: "mate3", diff: "hard", rating: 1850, title: "Форсований мат у 3 ходи", theme: "Мат у 3 ходи",
+    fen: "6k1/5p1p/6p1/8/8/2B5/5PPP/4R1K1 w - - 0 1", solution: ["Re8#"],
+    hint: "Слон контролює поля відступу, а тура завдає вирішального удару." },
+  { id: "p10", cat: "defense", diff: "hard", rating: 1700, title: "Порятунок через вічний шах", theme: "Захист позиції",
+    fen: "6k1/5ppp/8/8/8/8/1q3PPP/4Q1K1 w - - 0 1", solution: ["Qe8#"],
+    hint: "Використайте слабкість 8-ї горизонталі чорних для контратаки!" }
+];
+
+let filteredPuzzles = [...PUZZLES];
+let currentPuzzleIdx = 0;
+let puzzleChess = null;
+let puzzleStep = 0;
+let puzzleSelectedSq = null;
+
+function loadFilteredPuzzle() {
+  const cat = document.getElementById('puzzle-category-filter').value;
+  const diff = document.getElementById('puzzle-diff-filter').value;
+  filteredPuzzles = PUZZLES.filter(p => (cat === 'all' || p.cat === cat) && (diff === 'all' || p.diff === diff));
+  if (!filteredPuzzles.length) {
+    filteredPuzzles = [...PUZZLES];
+    showToast('За цим фільтром задач не знайдено, показано всі задачі');
+  }
+  currentPuzzleIdx = 0;
+  initCurrentPuzzle();
+}
+
+function initCurrentPuzzle() {
+  const p = filteredPuzzles[currentPuzzleIdx];
+  puzzleChess = new Chess(p.fen);
+  puzzleStep = 0;
+  puzzleSelectedSq = null;
+
+  document.getElementById('puzzle-title').textContent = `${p.title} (${currentPuzzleIdx + 1}/${filteredPuzzles.length})`;
+  document.getElementById('puzzle-theme').textContent = `Тема: ${p.theme}`;
+  document.getElementById('puzzle-rating').textContent = `${p.rating} Elo`;
+  document.getElementById('puzzle-instruction').textContent = puzzleChess.turn() === 'w' ? 'Хід білих. Знайдіть найкращий хід!' : 'Хід чорних. Знайдіть найкращий хід!';
+  document.getElementById('puzzle-feedback').style.display = 'none';
+
+  renderBoard('puzzle-board', puzzleChess, puzzleChess.turn() === 'b', onPuzzleSquareClick);
+}
+
+function onPuzzleSquareClick(sq) {
+  const p = filteredPuzzles[currentPuzzleIdx];
+  if (puzzleStep >= p.solution.length) return;
+
+  if (!puzzleSelectedSq) {
+    const piece = puzzleChess.get(sq);
+    if (piece && piece.color === puzzleChess.turn()) {
+      puzzleSelectedSq = sq;
+    }
+    return;
+  }
+
+  const move = puzzleChess.move({ from: puzzleSelectedSq, to: sq, promotion: 'q' });
+  puzzleSelectedSq = null;
+  if (!move) return;
+
+  const expectedSan = p.solution[puzzleStep];
+  const fb = document.getElementById('puzzle-feedback');
+  fb.style.display = 'block';
+
+  if (move.san === expectedSan) {
+    puzzleStep++;
+    renderBoard('puzzle-board', puzzleChess, false, onPuzzleSquareClick);
+    if (puzzleStep >= p.solution.length) {
+      fb.innerHTML = `<span style="color:var(--accent-emerald);font-weight:700;">✓ Задача розв’язана! Відмінна тактика (${move.san}).</span>`;
+      if (!appState.solvedPuzzleIds.includes(p.id)) {
+        appState.solvedPuzzleIds.push(p.id);
+        appState.puzzlesSolved++;
+        saveState();
+      }
+    } else {
+      fb.innerHTML = `<span style="color:var(--accent-lime);">Правильний хід ${move.san}! Суперник відповідає...</span>`;
+      setTimeout(() => {
+        puzzleChess.move(p.solution[puzzleStep]);
+        puzzleStep++;
+        renderBoard('puzzle-board', puzzleChess, false, onPuzzleSquareClick);
+        fb.innerHTML = `<span style="color:var(--text-primary);">Ваш наступний хід!</span>`;
+      }, 500);
+    }
+  } else {
+    fb.innerHTML = `<span style="color:var(--danger);">✕ Хід ${move.san} не є найкращим. Спробуйте інше продовження!</span>`;
+    setTimeout(() => {
+      puzzleChess.undo();
+      renderBoard('puzzle-board', puzzleChess, false, onPuzzleSquareClick);
+    }, 700);
+  }
+}
+
+function nextPuzzle() {
+  currentPuzzleIdx = (currentPuzzleIdx + 1) % filteredPuzzles.length;
+  initCurrentPuzzle();
+}
+
+function retryPuzzle() {
+  initCurrentPuzzle();
+}
+
+function showPuzzleSolution() {
+  const p = filteredPuzzles[currentPuzzleIdx];
+  const fb = document.getElementById('puzzle-feedback');
+  fb.style.display = 'block';
+  fb.innerHTML = `<strong>Підказка:</strong> ${p.hint}<br><strong>Повний розв’язок:</strong> <span style="color:var(--accent-lime);">${p.solution.join(' → ')}</span>`;
+}
+
+// ==================== POST-GAME ANALYSIS ====================
+let analysisChess = new Chess();
+let analysisMoves = [];
+let analysisCurrentPly = 0;
+let analysisEvals = [];
+
+function openAnalysisForCurrent() {
+  switchTab('analysis');
+  refreshAnalysisSelector();
+}
+
+function refreshAnalysisSelector() {
+  const sel = document.getElementById('analysis-game-select');
+  sel.innerHTML = '';
+
+  const currentHist = game.history({ verbose: true });
+  if (currentHist.length > 0) {
+    const opt = document.createElement('option');
+    opt.value = 'current';
+    opt.textContent = `Поточна партія (${currentHist.length} півходів)`;
+    sel.appendChild(opt);
+  }
+
+  appState.savedGames.forEach((g, idx) => {
+    const opt = document.createElement('option');
+    opt.value = String(idx);
+    opt.textContent = `${g.date} — Бот ~${g.elo} Elo (${g.result})`;
+    sel.appendChild(opt);
+  });
+
+  if (sel.options.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = 'sample';
+    opt.textContent = 'Демо-партія (Італійська партія)';
+    sel.appendChild(opt);
+  }
+
+  loadGameIntoAnalysis(sel.value);
+}
+
+function loadGameIntoAnalysis(val) {
+  analysisChess = new Chess();
+  analysisEvals = [];
+  if (val === 'current') {
+    analysisMoves = game.history({ verbose: true });
+  } else if (val === 'sample') {
+    const demo = new Chess();
+    ['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d4','exd4','cxd4','Bb4+','Nc3','Nxe4','O-O','Bxc3'].forEach(m => demo.move(m));
+    analysisMoves = demo.history({ verbose: true });
+  } else {
+    const rec = appState.savedGames[parseInt(val, 10)];
+    analysisMoves = rec ? rec.history : [];
+  }
+
+  analysisCurrentPly = 0;
+  renderBoard('analysis-board', analysisChess, false, null);
+  renderAnalysisMoveList();
+  drawEvalChart();
+}
+
+function analysisNav(dir) {
+  if (dir === 'start') analysisCurrentPly = 0;
+  else if (dir === 'end') analysisCurrentPly = analysisMoves.length;
+  else if (dir === 'prev') analysisCurrentPly = Math.max(0, analysisCurrentPly - 1);
+  else if (dir === 'next') analysisCurrentPly = Math.min(analysisMoves.length, analysisCurrentPly + 1);
+
+  analysisChess = new Chess();
+  for (let i = 0; i < analysisCurrentPly; i++) {
+    analysisChess.move(analysisMoves[i]);
+  }
+  const lastM = analysisCurrentPly > 0 ? analysisMoves[analysisCurrentPly - 1] : null;
+  renderBoard('analysis-board', analysisChess, false, null, lastM);
+
+  const evObj = analysisEvals[analysisCurrentPly];
+  if (evObj) {
+    updateEvalDisplay(evObj.cp, evObj.bestMove);
+  } else {
+    const staticCp = evaluateBoardStatic(analysisChess);
+    updateEvalDisplay(staticCp, '—');
+  }
+  renderAnalysisMoveList();
+}
+
+function updateEvalDisplay(cp, bestMove) {
+  const pawns = (cp / 100).toFixed(2);
+  document.getElementById('analysis-eval-text').textContent = cp > 0 ? `+${pawns}` : `${pawns}`;
+  document.getElementById('analysis-best-move').textContent = `Найкращий хід: ${bestMove || '—'}`;
+  const clamped = Math.max(-800, Math.min(800, cp));
+  const pct = 50 + (clamped / 1600) * 100;
+  document.getElementById('analysis-eval-bar').style.width = `${pct}%`;
+}
+
+async function runFullGameAnalysis() {
+  if (!analysisMoves.length) return;
+  const btn = document.getElementById('run-full-analysis-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Аналізуємо...';
+
+  analysisEvals = [];
+  const temp = new Chess();
+  let counts = { brilliant: 0, best: 0, inacc: 0, mistake: 0, blunder: 0 };
+
+  // Evaluate initial position
+  let prevCp = 20;
+  analysisEvals.push({ cp: prevCp, tag: '', bestMove: 'e2e4' });
+
+  for (let i = 0; i < analysisMoves.length; i++) {
+    const m = analysisMoves[i];
+    const fenBefore = temp.fen();
+    const engineRes = await queryEngine(fenBefore, 2000, 'balanced', true);
+    const bestUci = engineRes && engineRes.bestMove ? engineRes.bestMove : (m.from + m.to);
+    const playedUci = m.from + m.to + (m.promotion || '');
+
+    temp.move(m);
+    const cpAfter = evaluateBoardStatic(temp);
+    const moverIsWhite = m.color === 'w';
+    const diffForMover = moverIsWhite ? (cpAfter - prevCp) : (prevCp - cpAfter);
+
+    let tag = '';
+    if (playedUci === bestUci) {
+      if (m.captured && diffForMover >= 150) { tag = 'brilliant'; counts.brilliant++; }
+      else { tag = 'best'; counts.best++; }
+    } else if (diffForMover < -250) {
+      tag = 'blunder'; counts.blunder++;
+    } else if (diffForMover < -120) {
+      tag = 'mistake'; counts.mistake++;
+    } else if (diffForMover < -55) {
+      tag = 'inacc'; counts.inacc++;
+    } else {
+      tag = 'best'; counts.best++;
+    }
+
+    analysisEvals.push({ cp: cpAfter, tag, bestMove: bestUci });
+    prevCp = cpAfter;
+  }
+
+  document.getElementById('stat-brilliant').textContent = counts.brilliant;
+  document.getElementById('stat-best').textContent = counts.best;
+  document.getElementById('stat-inacc').textContent = counts.inacc;
+  document.getElementById('stat-mistake').textContent = counts.mistake;
+  document.getElementById('stat-blunder').textContent = counts.blunder;
+
+  btn.disabled = false;
+  btn.textContent = '⚡ Запустити глибокий аналіз';
+  renderAnalysisMoveList();
+  drawEvalChart();
+  showToast('Аналіз партії завершено!');
+}
+
+function renderAnalysisMoveList() {
+  const box = document.getElementById('analysis-moves-list');
+  const tagLabels = {
+    brilliant: '<span class="tag-move tag-brilliant">!!</span>',
+    best: '<span class="tag-move tag-best">★</span>',
+    inacc: '<span class="tag-move tag-inaccuracy">?!</span>',
+    mistake: '<span class="tag-move tag-mistake">?</span>',
+    blunder: '<span class="tag-move tag-blunder">??</span>'
+  };
+
+  let html = '';
+  for (let i = 0; i < analysisMoves.length; i += 2) {
+    const num = Math.floor(i / 2) + 1;
+    const wM = analysisMoves[i];
+    const bM = analysisMoves[i + 1];
+    const wTag = analysisEvals[i + 1] ? (tagLabels[analysisEvals[i + 1].tag] || '') : '';
+    const bTag = (bM && analysisEvals[i + 2]) ? (tagLabels[analysisEvals[i + 2].tag] || '') : '';
+
+    html += `<div class="move-row">
+      <span class="move-num">${num}.</span>
+      <span class="move-cell" style="${analysisCurrentPly === i+1 ? 'background:var(--accent-lime-dim);color:var(--accent-lime);' : ''}" onclick="jumpToPly(${i+1})">${wM.san} ${wTag}</span>
+      <span class="move-cell" style="${analysisCurrentPly === i+2 ? 'background:var(--accent-lime-dim);color:var(--accent-lime);' : ''}" onclick="jumpToPly(${i+2})">${bM ? bM.san + ' ' + bTag : ''}</span>
+    </div>`;
+  }
+  box.innerHTML = html;
+}
+
+function jumpToPly(ply) {
+  analysisCurrentPly = ply;
+  analysisNav('stay');
+}
+
+function drawEvalChart() {
+  const canvas = document.getElementById('eval-chart');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Midline
+  ctx.strokeStyle = '#25332b';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, h / 2);
+  ctx.lineTo(w, h / 2);
+  ctx.stroke();
+
+  const points = analysisEvals.length > 1
+    ? analysisEvals.map(e => e.cp)
+    : (() => {
+        const tmp = new Chess();
+        const arr = [0];
+        analysisMoves.forEach(m => { tmp.move(m); arr.push(evaluateBoardStatic(tmp)); });
+        return arr;
+      })();
+
+  if (points.length < 2) return;
+
+  ctx.strokeStyle = '#a3e635';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  points.forEach((cp, idx) => {
+    const x = (idx / (points.length - 1)) * w;
+    const clamped = Math.max(-600, Math.min(600, cp));
+    const y = h / 2 - (clamped / 600) * (h / 2 - 8);
+    if (idx === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+// ==================== PROFILE & PROGRESS ====================
+function updateProfileUI() {
+  document.getElementById('prof-games').textContent = appState.gamesPlayed;
+  const winrate = appState.gamesPlayed ? Math.round((appState.wins / appState.gamesPlayed) * 100) : 0;
+  document.getElementById('prof-winrate').textContent = `${winrate}%`;
+  document.getElementById('prof-puzzles').textContent = appState.puzzlesSolved;
+
+  const totalLessons = CURRICULUM.reduce((acc, m) => acc + m.topics.length, 0);
+  document.getElementById('prof-lessons').textContent = `${appState.completedLessons.length}/${totalLessons}`;
+
+  const score = appState.wins * 3 + appState.puzzlesSolved * 2 + appState.completedLessons.length;
+  let rank = 'Новачок';
+  if (score >= 80) rank = 'Кандидат у майстри';
+  else if (score >= 45) rank = 'Розрядник';
+  else if (score >= 20) rank = 'Клубний гравець';
+  else if (score >= 5) rank = 'Учень Академії';
+  document.getElementById('prof-rank').textContent = rank;
+
+  const achievements = [
+    { icon: '⚔️', title: 'Перша партія', desc: 'Зіграйте свою першу партію проти комп’ютера', done: appState.gamesPlayed >= 1 },
+    { icon: '🏆', title: 'Перша перемога', desc: 'Переможіть шахового бота', done: appState.wins >= 1 },
+    { icon: '🧩', title: 'Тактик', desc: 'Розв’яжіть 5 тактичних задач', done: appState.puzzlesSolved >= 5 },
+    { icon: '🎓', title: 'Студент Академії', desc: 'Пройдіть 5 навчальних уроків', done: appState.completedLessons.length >= 5 },
+    { icon: '🔥', title: 'Майстер стратегії', desc: 'Пройдіть 20 уроків і здобудьте 5 перемог', done: appState.completedLessons.length >= 20 && appState.wins >= 5 }
+  ];
+
+  document.getElementById('achievements-list').innerHTML = achievements.map(a => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:var(--bg-elevated);border:1px solid ${a.done ? 'var(--accent-lime)' : 'var(--border-color)'};opacity:${a.done ? '1' : '0.55'};">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:1.3rem;">${a.icon}</span>
+        <div>
+          <div style="font-weight:700;font-size:0.9rem;">${a.title}</div>
+          <div style="font-size:0.78rem;color:var(--text-secondary);">${a.desc}</div>
+        </div>
+      </div>
+      <span class="badge">${a.done ? 'Відкрито' : 'Закрито'}</span>
+    </div>
+  `).join('');
+
+  const gamesBox = document.getElementById('saved-games-list');
+  if (!appState.savedGames.length) {
+    gamesBox.innerHTML = '<div style="color:var(--text-muted);font-size:0.88rem;">Ще немає завершених партій. Зіграйте першу гру!</div>';
+  } else {
+    gamesBox.innerHTML = appState.savedGames.map((g, idx) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg-elevated);border-radius:8px;border:1px solid var(--border-color);">
+        <div>
+          <div style="font-weight:700;font-size:0.88rem;">${g.result}</div>
+          <div style="font-size:0.76rem;color:var(--text-secondary);">${g.date} • Суперник ~${g.elo} Elo • ${g.history.length} півходів</div>
+        </div>
+        <button class="btn btn-sm" onclick="switchTab('analysis');loadGameIntoAnalysis('${idx}');">Аналіз</button>
+      </div>
+    `).join('');
+  }
+}
+
+function clearSavedData() {
+  localStorage.removeItem(STORAGE_KEY);
+  appState = { gamesPlayed: 0, wins: 0, losses: 0, draws: 0, puzzlesSolved: 0, solvedPuzzleIds: [], completedLessons: [], savedGames: [] };
+  initAcademy();
+  updateProfileUI();
+  showToast('Локальний прогрес очищено');
+}
+
+// ==================== BOOTSTRAP ====================
+window.addEventListener('DOMContentLoaded', () => {
+  loadState();
+  initStockfish();
+  startNewGame();
+  initAcademy();
+  initCurrentPuzzle();
+  updateProfileUI();
+});
+</script>
+</body>
+</html>
